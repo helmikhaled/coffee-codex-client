@@ -48,27 +48,6 @@ describe('RecipeDetailApiService', () => {
 
     expect(response?.id).toBe('dirty matcha/1');
   });
-
-  it('should record a recipe view using POST', () => {
-    service.recordRecipeView('dirty-matcha').subscribe();
-
-    const request = httpController.expectOne(
-      (req) => req.method === 'POST' && req.url === `${recipesEndpoint}/dirty-matcha/view`,
-    );
-
-    expect(request.request.body).toBeNull();
-    request.flush(null);
-  });
-
-  it('should encode route identifiers in the recipe view request URL', () => {
-    service.recordRecipeView('dirty matcha/1').subscribe();
-
-    const request = httpController.expectOne(
-      (req) => req.method === 'POST' && req.url === `${recipesEndpoint}/dirty%20matcha%2F1/view`,
-    );
-
-    request.flush(null);
-  });
 });
 
 function createRecipeDetail(id: string): RecipeDetailDto {
@@ -101,9 +80,17 @@ function createRecipeDetail(id: string): RecipeDetailDto {
       { order: 3, instruction: 'Pour espresso on top.' },
     ],
     images: [
-      { url: 'https://images.example.com/dirty-matcha-hero.jpg', caption: 'Dirty Matcha Hero', order: 1 },
-      { url: 'https://images.example.com/dirty-matcha-side.jpg', caption: 'Dirty Matcha Side', order: 2 },
+      { id: 'https://images.example.com/dirty-matcha-hero.jpg', url: 'https://images.example.com/dirty-matcha-hero.jpg', caption: 'Dirty Matcha Hero', order: 1 },
+      { id: 'https://images.example.com/dirty-matcha-side.jpg', url: 'https://images.example.com/dirty-matcha-side.jpg', caption: 'Dirty Matcha Side', order: 2 },
     ],
     tags: ['matcha', 'iced'],
+    homeBrews: 0,
+    tastesLike: null,
+    remixOf: null,
+    drink: null,
+    drinks: [],
+    rating: null,
+    raters: 0,
+    ownerProfileId: null,
   };
 }

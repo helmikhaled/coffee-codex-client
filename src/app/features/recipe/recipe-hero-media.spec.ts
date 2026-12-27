@@ -151,16 +151,19 @@ function getPaginationDots(root: HTMLElement): HTMLButtonElement[] {
 function createImages(): ImageDto[] {
   return [
     {
+      id: 'https://images.example.com/dirty-matcha-hero.jpg',
       url: 'https://images.example.com/dirty-matcha-hero.jpg',
       caption: 'Dirty Matcha Hero',
       order: 1,
     },
     {
+      id: 'https://images.example.com/dirty-matcha-side.jpg',
       url: 'https://images.example.com/dirty-matcha-side.jpg',
       caption: 'Dirty Matcha Side',
       order: 2,
     },
     {
+      id: 'https://images.example.com/dirty-matcha-pour.jpg',
       url: 'https://images.example.com/dirty-matcha-pour.jpg',
       caption: 'Dirty Matcha Pour',
       order: 3,

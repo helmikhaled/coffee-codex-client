@@ -1,0 +1,61 @@
+<section class="max-w-2xl space-y-6" aria-labelledby="admin-users-heading">
+  <h2 id="admin-users-heading" class="section-title">People and roles</h2>
+
+  <form
+    role="search"
+    class="flex max-w-md gap-2"
+    (submit)="$event.preventDefault(); search(term.value)"
+  >
+    <label for="user-search" class="sr-only">Search by name or handle</label>
+    <input
+      #term
+      id="user-search"
+      type="search"
+      placeholder="Name or handle"
+      class="field !mt-0"
+      [value]="asked().search"
+    />
+    <button type="submit" class="btn-primary">Search</button>
+  </form>
+
+  <p role="status" class="min-h-5 text-sm text-ink">{{ message() }}</p>
+
+  @if (loadFailed()) {
+    <p role="alert" class="text-rose-700 dark:text-rose-400">
+      People could not be loaded. Search again to retry.
+    </p>
+  } @else if (users(); as list) {
+    <ul>
+      @for (user of list; track user.id) {
+        <li class="flex flex-wrap items-center justify-between gap-4 border-t border-line py-4">
+          <div class="min-w-0">
+            <p class="truncate font-medium text-ink">
+              {{ user.displayName }}
+            </p>
+            <p class="truncate text-sm text-soft">&#64;{{ user.handle }}</p>
+          </div>
+          @if (user.id === userFacade.profile()?.id) {
+            <p class="text-sm text-soft">{{ user.role }} (you)</p>
+          } @else {
+            <select
+              #role
+              [attr.aria-label]="'Role of ' + user.displayName"
+              [disabled]="savingId() === user.id"
+              (change)="changeRole(user, role)"
+              class="field !mt-0 !w-auto"
+            >
+              @for (option of roles; track option) {
+                <option [value]="option" [selected]="option === user.role">{{ option }}</option>
+              }
+            </select>
+          }
+        </li>
+      } @empty {
+        <li class="text-soft">Nobody matches that search.</li>
+      }
+    </ul>
+    <app-pager [page]="page()" [size]="pageSize" [total]="total()" />
+  } @else {
+    <p class="text-soft">Loading…</p>
+  }
+</section>

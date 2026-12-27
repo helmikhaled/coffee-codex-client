@@ -1,0 +1,157 @@
+<div class="mx-auto max-w-xl pb-10 pt-2 sm:pt-4">
+  <h1 class="page-title">{{ t().addPlace.title }}</h1>
+  <p class="mt-2 text-soft">
+    {{ user.isModerator() ? t().addPlace.introModerator : t().addPlace.intro }}
+  </p>
+
+  <form
+    class="mt-6 border-y border-line py-5"
+    (submit)="$event.preventDefault(); readLink(linkField.value)"
+  >
+    <label class="field-label">
+      {{ t().addPlace.link }}
+      <input
+        #linkField
+        type="text"
+        inputmode="url"
+        maxlength="4000"
+        autocomplete="off"
+        autocapitalize="none"
+        placeholder="https://share.google/…"
+        aria-describedby="link-help"
+        class="field"
+        [value]="startsWithLink() ? name() : ''"
+        (paste)="pasteLink($event, linkField)"
+      />
+    </label>
+    <p id="link-help" class="mt-1 text-soft">{{ t().addPlace.linkHelp }}</p>
+    <button type="submit" class="btn-outline mt-3" [disabled]="linkState() === 'reading'">
+      {{ linkState() === 'reading' ? t().addPlace.linkReading : t().addPlace.linkRead }}
+    </button>
+    <p role="status" class="font-semibold" [class.mt-3]="linkState() === 'read'">
+      @if (linkState() === 'read') {
+        {{ linkArea() ? t().addPlace.linkFilled : t().addPlace.linkFilledNoArea }}
+      }
+    </p>
+    @if (linkState() === 'failed') {
+      <p role="alert" class="problem">{{ t().addPlace.linkFailed }}</p>
+    }
+  </form>
+
+  <form
+    class="mt-6 grid gap-7"
+    (submit)="
+      $event.preventDefault();
+      save(nameField.value, kindField.value, areaField.value, addressField.value)
+    "
+    (input)="similar.set([])"
+  >
+    <label class="field-label">
+      {{ t().addPlace.name }}
+      <input
+        #nameField
+        type="text"
+        required
+        maxlength="200"
+        autocomplete="off"
+        class="field"
+        [value]="startsWithLink() ? '' : (name() ?? '')"
+      />
+    </label>
+    <label class="field-label">
+      {{ t().addPlace.kind }}
+      <select #kindField class="field">
+        @for (kind of kinds; track kind) {
+          <option [value]="kind">{{ t().search.kind[kind] }}</option>
+        }
+      </select>
+    </label>
+    <label class="field-label">
+      {{ t().search.area }}
+      <select #areaField required class="field">
+        <option value="" [selected]="linkArea() === null">{{ t().addPlace.chooseArea }}</option>
+        @if (areas.hasValue()) {
+          @for (area of areas.value(); track area.slug) {
+            <option [value]="area.slug" [selected]="area.slug === linkArea()">
+              {{ area.name }}
+            </option>
+          }
+        }
+      </select>
+    </label>
+    <label class="field-label">
+      {{ t().addPlace.address }}
+      <input #addressField type="text" maxlength="500" autocomplete="off" class="field" />
+    </label>
+
+    <div>
+      @if (position()) {
+        <p role="status" class="font-semibold">
+          {{ t().addPlace.positionSaved }}
+          <button type="button" class="ml-2 min-h-11 underline" (click)="position.set(null)">
+            {{ t().myList.remove }}
+          </button>
+        </p>
+      } @else {
+        <button
+          type="button"
+          class="btn-outline"
+          [disabled]="positionState() === 'finding'"
+          (click)="usePosition()"
+        >
+          {{ positionState() === 'finding' ? t().addPlace.positionFinding : t().addPlace.position }}
+        </button>
+        <p class="mt-1 text-soft">{{ t().addPlace.positionHelp }}</p>
+        @if (positionState() === 'failed') {
+          <p role="alert" class="problem">{{ t().addPlace.positionFailed }}</p>
+        }
+      }
+    </div>
+
+    @if (similar().length) {
+      <section role="alert" class="border-y border-ink py-5">
+        <h2 class="section-title">{{ isSame() ? t().addPlace.same : t().addPlace.similar }}</h2>
+        @if (isSame()) {
+          <p class="mt-1 text-sm">{{ t().addPlace.sameHelp }}</p>
+        }
+        <ul class="mt-2 divide-y divide-line">
+          @for (place of similar(); track place.id) {
+            <li>
+              <a
+                [routerLink]="i18n.link('/log')"
+                [queryParams]="{ place: place.id }"
+                class="block min-h-11 py-2 hover:underline"
+              >
+                <span class="font-semibold">{{ place.name }}</span>
+                <span class="text-soft">
+                  · {{ place.area }}{{ place.address ? ' · ' + place.address : '' }}</span
+                >
+              </a>
+            </li>
+          }
+        </ul>
+        @if (!isSame()) {
+          <button
+            type="button"
+            class="btn-outline mt-3"
+            [disabled]="isSaving()"
+            (click)="
+              save(nameField.value, kindField.value, areaField.value, addressField.value, true)
+            "
+          >
+            {{ t().addPlace.different }}
+          </button>
+        }
+      </section>
+    }
+    @if (!similar().length || isSame()) {
+      <button type="submit" class="btn-primary" [disabled]="isSaving()">
+        {{ isSaving() ? t().log.saving : t().addPlace.save }}
+      </button>
+    }
+  </form>
+
+  @if (problem(); as kind) {
+    <p role="alert" class="problem">{{ t().addPlace[kind] }}</p>
+  }
+</div>

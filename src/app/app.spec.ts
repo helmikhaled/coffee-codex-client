@@ -35,8 +35,10 @@ describe('App', () => {
     await fixture.whenStable();
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.textContent).toContain('Coffee Codex');
-    expect(compiled.querySelector('#desktop-header-search')).toBeTruthy();
-    expect(compiled.querySelector('[aria-label="Toggle search"]')).toBeTruthy();
+    expect(compiled.querySelector('header a[href="/search"]')).toBeTruthy();
+    expect(compiled.querySelector('footer a[href="https://www.openstreetmap.org/copyright"]')?.textContent).toContain(
+      'OpenStreetMap',
+    );
     expect(compiled.querySelector('[aria-label="Switch to dark mode"], [aria-label="Switch to light mode"]')).toBeTruthy();
   });
 
@@ -52,7 +54,6 @@ describe('App', () => {
     );
     request.flush(createRecipeDetail('espresso-tonic', 'Espresso Tonic'));
     await Promise.resolve();
-    httpController.expectOne((req) => req.method === 'POST' && req.url === `${recipesEndpoint}/espresso-tonic/view`).flush(null);
 
     await fixture.whenStable();
     fixture.detectChanges();
@@ -106,7 +107,15 @@ function createRecipeDetail(id: string, title: string): RecipeDetailDto {
       { order: 1, instruction: 'Pull espresso.' },
       { order: 2, instruction: 'Pour over chilled juice.' },
     ],
-    images: [{ url: 'https://images.example.com/espresso-tonic.jpg', caption: 'Espresso Tonic', order: 1 }],
+    images: [{ id: 'https://images.example.com/espresso-tonic.jpg', url: 'https://images.example.com/espresso-tonic.jpg', caption: 'Espresso Tonic', order: 1 }],
     tags: ['citrus', 'iced'],
+    homeBrews: 0,
+    tastesLike: null,
+    remixOf: null,
+    drink: null,
+    drinks: [],
+    rating: null,
+    raters: 0,
+    ownerProfileId: null,
   };
 }

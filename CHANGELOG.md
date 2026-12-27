@@ -1,0 +1,28 @@
+# Changelog
+
+Versions follow [Semantic Versioning](https://semver.org/).
+
+## 1.0.0
+
+"Rank Every Cup": from a library of recipes to a place where people who drink coffee help the people who make it. Why and how is in
+the [build spec](https://github.com/helmikhaled/coffee-codex-service/blob/main/docs/SPEC.md).
+
+### Added
+
+- A home page that asks where the best cup of a drink is, with every drink drawn in its own glass
+- A page for each drink: where to find it near you, and how to make it at home
+- Logging a cup with scores, a photo and the price paid, also without an account, and your own ranking
+- Adding a cafe from a Google Maps link
+- Sharing and remixing recipes, with photos
+- One Admin for reviewing recipes, reports, menus, cafes and people
+- Links with their own picture in chat apps
+- The manifesto and the privacy page
+
+### Changed
+
+- A new look and logo, made for phones first
+- Recipes moved from the home page to `/recipes`. Links to the recipes of the first version open the page of that drink
+
+### Removed
+
+- The recipes of the first version

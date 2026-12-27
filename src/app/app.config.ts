@@ -1,25 +1,30 @@
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
-import { authHttpInterceptorFn, provideAuth0 } from '@auth0/auth0-angular';
-import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
+import {
+  ApplicationConfig,
+  inject,
+  provideAppInitializer,
+  provideBrowserGlobalErrorListeners,
+} from '@angular/core';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 
 import { environment } from '../environments/environment';
-import { buildAuthProviderConfig, hasAuthProviderConfiguration } from './core/auth/auth-provider.config';
 import { routes } from './app.routes';
-
-const authConfigured = hasAuthProviderConfiguration(environment.auth);
-
-const authProviders = authConfigured
-  ? [
-      provideAuth0(buildAuthProviderConfig(environment.auth)),
-    ]
-  : [];
+import { hasAuthProviderConfiguration } from './core/auth/auth-client';
+import { authInterceptor } from './core/auth/auth.interceptor';
+import { I18nService } from './core/i18n/i18n.service';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
-    authConfigured ? provideHttpClient(withInterceptors([authHttpInterceptorFn])) : provideHttpClient(),
+    provideHttpClient(
+      withInterceptors(hasAuthProviderConfiguration(environment.auth) ? [authInterceptor] : []),
+    ),
     provideRouter(routes, withComponentInputBinding()),
-    ...authProviders,
+    // So that a Malay page does not start in English.
+    provideAppInitializer(() =>
+      inject(I18nService)
+        .loadTexts()
+        .catch(() => undefined),
+    ),
   ],
 };

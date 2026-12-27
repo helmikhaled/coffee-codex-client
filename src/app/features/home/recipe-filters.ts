@@ -1,34 +1,26 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
+import { I18nService } from '../../core/i18n/i18n.service';
 import { RecipeCategory } from '../../contracts/recipe-summary.dto';
 import { RecipeFilterChipOption } from './recipe-filter-options';
 
 @Component({
   selector: 'app-recipe-filters',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    class: 'block',
+  },
   template: `
     <section
-      class="space-y-4 rounded-[1.5rem] border border-stone-200/80 bg-white/85 p-4 dark:border-stone-800 dark:bg-stone-900/80 sm:p-5"
-      aria-label="Recipe filters"
+      class="space-y-2"
+      [attr.aria-label]="t().home.filters"
     >
-      <div class="space-y-2">
-        <p class="text-[0.68rem] uppercase tracking-[0.24em] text-stone-500 dark:text-stone-400">Category</p>
-        <div class="flex gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible">
+      <div class="sm:flex sm:items-center sm:gap-3">
+        <p class="mb-1 text-sm font-semibold sm:mb-0 sm:w-20 sm:shrink-0">{{ t().home.category }}</p>
+        <div class="-mx-4 flex gap-2 overflow-x-auto -my-1 px-4 py-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
           @for (option of categoryOptions(); track option.value) {
             <button
               type="button"
-              class="shrink-0 rounded-full border px-4 py-2 text-xs font-medium uppercase tracking-[0.16em] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-700/60"
-              [class.border-amber-500]="selectedCategory() === option.value"
-              [class.bg-amber-500]="selectedCategory() === option.value"
-              [class.text-amber-950]="selectedCategory() === option.value"
-              [class.dark:border-amber-300]="selectedCategory() === option.value"
-              [class.dark:bg-amber-300]="selectedCategory() === option.value"
-              [class.dark:text-stone-950]="selectedCategory() === option.value"
-              [class.border-stone-300]="selectedCategory() !== option.value"
-              [class.bg-white]="selectedCategory() !== option.value"
-              [class.text-stone-700]="selectedCategory() !== option.value"
-              [class.dark:border-stone-700]="selectedCategory() !== option.value"
-              [class.dark:bg-stone-950]="selectedCategory() !== option.value"
-              [class.dark:text-stone-100]="selectedCategory() !== option.value"
+              class="chip shrink-0"
               [attr.aria-pressed]="selectedCategory() === option.value"
               (click)="onCategoryToggle(option.value)"
             >
@@ -38,25 +30,13 @@ import { RecipeFilterChipOption } from './recipe-filter-options';
         </div>
       </div>
 
-      <div class="space-y-2">
-        <p class="text-[0.68rem] uppercase tracking-[0.24em] text-stone-500 dark:text-stone-400">Tags</p>
-        <div class="flex gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible">
+      <div class="sm:flex sm:items-center sm:gap-3">
+        <p class="mb-1 text-sm font-semibold sm:mb-0 sm:w-20 sm:shrink-0">{{ t().home.tags }}</p>
+        <div class="-mx-4 flex gap-2 overflow-x-auto -my-1 px-4 py-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
           @for (option of tagOptions(); track option.value) {
             <button
               type="button"
-              class="shrink-0 rounded-full border px-4 py-2 text-xs font-medium uppercase tracking-[0.16em] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-700/60"
-              [class.border-amber-500]="selectedTag() === option.value"
-              [class.bg-amber-500]="selectedTag() === option.value"
-              [class.text-amber-950]="selectedTag() === option.value"
-              [class.dark:border-amber-300]="selectedTag() === option.value"
-              [class.dark:bg-amber-300]="selectedTag() === option.value"
-              [class.dark:text-stone-950]="selectedTag() === option.value"
-              [class.border-stone-300]="selectedTag() !== option.value"
-              [class.bg-white]="selectedTag() !== option.value"
-              [class.text-stone-700]="selectedTag() !== option.value"
-              [class.dark:border-stone-700]="selectedTag() !== option.value"
-              [class.dark:bg-stone-950]="selectedTag() !== option.value"
-              [class.dark:text-stone-100]="selectedTag() !== option.value"
+              class="chip shrink-0"
               [attr.aria-pressed]="selectedTag() === option.value"
               (click)="onTagToggle(option.value)"
             >
@@ -69,16 +49,17 @@ import { RecipeFilterChipOption } from './recipe-filter-options';
       @if (hasActiveFilters()) {
         <button
           type="button"
-          class="rounded-full border border-stone-300 bg-white px-5 py-2 text-xs font-medium uppercase tracking-[0.16em] text-stone-700 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-700/60 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100"
+          class="text-link"
           (click)="clearRequested.emit()"
         >
-          Clear filters
+          {{ t().home.clearFilters }}
         </button>
       }
     </section>
   `,
 })
 export class RecipeFilters {
+  protected readonly t = inject(I18nService).t;
   categoryOptions = input<readonly RecipeFilterChipOption<RecipeCategory>[]>([]);
   tagOptions = input<readonly RecipeFilterChipOption[]>([]);
   selectedCategory = input<RecipeCategory | null>(null);

@@ -1,18 +1,28 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
+import { UserFacade } from '../../core/user/user.facade';
 import { RecipeDetailDto } from '../../contracts/recipe-detail.dto';
 import { environment } from '../../../environments/environment';
 import { RecipePage } from './recipe-page';
 
 describe('RecipePage', () => {
   let httpController: HttpTestingController;
+  const profile = signal<{ id: string } | null>(null);
+  const isModerator = signal(false);
   const recipesEndpoint = `${environment.apiBaseUrl.replace(/\/+$/, '')}/recipes`;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [RecipePage],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        { provide: UserFacade, useValue: { profile, isModerator } },
+      ],
     }).compileComponents();
 
     httpController = TestBed.inject(HttpTestingController);
@@ -30,7 +40,6 @@ describe('RecipePage', () => {
 
     const request = expectRecipeDetailRequest('dirty-matcha');
     request.flush(createRecipeDetail('dirty-matcha'));
-    await flushRecipeViewRequest('dirty-matcha');
 
     await fixture.whenStable();
     fixture.detectChanges();
@@ -38,42 +47,68 @@ describe('RecipePage', () => {
     expect((fixture.nativeElement as HTMLElement).textContent ?? '').toContain('Dirty Matcha');
   });
 
-  it('should trigger recipe view tracking only after recipe detail loads', async () => {
+  it.each([
+    ['5e3b7a4c-9c44-4f77-a2b1-8a3d6e0f5565', '/drinks/dirty-latte'],
+    ['some-other-recipe', null],
+  ])('should lead from a recipe of the first version to its drink: %s', async (id, drinkPage) => {
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     const fixture = TestBed.createComponent(RecipePage);
-    fixture.componentRef.setInput('id', 'dirty-matcha');
-
+    fixture.componentRef.setInput('id', id);
     fixture.detectChanges();
-
-    expect(httpController.match((req) => req.method === 'POST' && req.url === `${recipesEndpoint}/dirty-matcha/view`).length).toBe(0);
-
-    expectRecipeDetailRequest('dirty-matcha').flush(createRecipeDetail('dirty-matcha'));
-    await Promise.resolve();
-
-    const viewRequests = httpController.match(
-      (req) => req.method === 'POST' && req.url === `${recipesEndpoint}/dirty-matcha/view`,
-    );
-    expect(viewRequests.length).toBe(1);
-
-    viewRequests[0].flush(null);
+    expectRecipeDetailRequest(id).flush(null, { status: 404, statusText: 'Not Found' });
     await fixture.whenStable();
+    await new Promise((resolve) => setTimeout(resolve));
+
+    if (drinkPage) {
+      expect(navigate).toHaveBeenCalledExactlyOnceWith(drinkPage, { replaceUrl: true });
+    } else {
+      expect(navigate).not.toHaveBeenCalled();
+    }
   });
 
-  it('should send only one recipe view request for a single page load', async () => {
+  it('should open a recipe of the first version while it exists', async () => {
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    const id = '5e3b7a4c-9c44-4f77-a2b1-8a3d6e0f5565';
+    const fixture = TestBed.createComponent(RecipePage);
+    fixture.componentRef.setInput('id', id);
+    fixture.detectChanges();
+    expectRecipeDetailRequest(id).flush(createRecipeDetail(id));
+    await fixture.whenStable();
+    await new Promise((resolve) => setTimeout(resolve));
+
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('should offer brewing it to everyone, and editing it to its author or a moderator', async () => {
     const fixture = TestBed.createComponent(RecipePage);
     fixture.componentRef.setInput('id', 'dirty-matcha');
-
     fixture.detectChanges();
-
-    expectRecipeDetailRequest('dirty-matcha').flush(createRecipeDetail('dirty-matcha'));
-    await flushRecipeViewRequest('dirty-matcha');
-
+    expectRecipeDetailRequest('dirty-matcha').flush(
+      createRecipeDetail('dirty-matcha', { homeBrews: 3, ownerProfileId: 'ali', remixOf: { id: 'r9', title: 'Matcha' }, tastesLike: 'Dirty' }),
+    );
     await fixture.whenStable();
     fixture.detectChanges();
-    await Promise.resolve();
+    const root = fixture.nativeElement as HTMLElement;
+    const hasLink = (href: string) => !!root.querySelector(`a[href="${href}"]`);
 
-    expect(httpController.match((req) => req.method === 'POST' && req.url === `${recipesEndpoint}/dirty-matcha/view`).length).toBe(
-      0,
-    );
+    expect(root.textContent).toContain('Brewed at home 3 times');
+    expect(root.textContent).toContain('Tastes like Dirty');
+    expect(hasLink('/r/r9')).toBe(true);
+    expect(hasLink('/log?recipe=dirty-matcha')).toBe(true);
+    expect(hasLink('/brew/dirty-matcha/edit')).toBe(false);
+
+    profile.set({ id: 'siti' });
+    fixture.detectChanges();
+    expect(hasLink('/brew/dirty-matcha/edit')).toBe(false);
+    profile.set({ id: 'ali' });
+    fixture.detectChanges();
+    expect(hasLink('/brew/dirty-matcha/edit')).toBe(true);
+    profile.set({ id: 'mod' });
+    isModerator.set(true);
+    fixture.detectChanges();
+    expect(hasLink('/brew/dirty-matcha/edit')).toBe(true);
+    profile.set(null);
+    isModerator.set(false);
   });
 
   it('should render images, specs, ingredients, steps, and metadata sections', async () => {
@@ -83,7 +118,6 @@ describe('RecipePage', () => {
     fixture.detectChanges();
 
     expectRecipeDetailRequest('dirty-matcha').flush(createRecipeDetail('dirty-matcha'));
-    await flushRecipeViewRequest('dirty-matcha');
 
     await fixture.whenStable();
     fixture.detectChanges();
@@ -97,7 +131,7 @@ describe('RecipePage', () => {
     expect(content).toContain('Matcha Powder');
     expect(content).toContain('Whisk matcha with hot water.');
     expect(content).toContain('Coffee Codex');
-    expect(content).toContain('1,200 brews');
+    expect(content).toContain('Brewed 1,200 times before the relaunch');
 
     const heroImage = (fixture.nativeElement as HTMLElement).querySelector('img[alt="Dirty Matcha Hero"]');
     expect(heroImage).toBeTruthy();
@@ -110,7 +144,6 @@ describe('RecipePage', () => {
     fixture.detectChanges();
 
     expectRecipeDetailRequest('dirty-matcha').flush(createRecipeDetail('dirty-matcha'));
-    await flushRecipeViewRequest('dirty-matcha');
 
     await fixture.whenStable();
     fixture.detectChanges();
@@ -137,10 +170,9 @@ describe('RecipePage', () => {
 
     expectRecipeDetailRequest('single-image').flush(
       createRecipeDetail('single-image', {
-        images: [{ url: 'https://images.example.com/single-image.jpg', caption: 'Single Image', order: 1 }],
+        images: [{ id: 'https://images.example.com/single-image.jpg', url: 'https://images.example.com/single-image.jpg', caption: 'Single Image', order: 1 }],
       }),
     );
-    await flushRecipeViewRequest('single-image');
 
     await fixture.whenStable();
     fixture.detectChanges();
@@ -169,7 +201,6 @@ describe('RecipePage', () => {
         },
       }),
     );
-    await flushRecipeViewRequest('matcha-latte');
 
     await fixture.whenStable();
     fixture.detectChanges();
@@ -202,7 +233,6 @@ describe('RecipePage', () => {
 
     const retryRequest = expectRecipeDetailRequest('dirty-matcha');
     retryRequest.flush(createRecipeDetail('dirty-matcha'));
-    await flushRecipeViewRequest('dirty-matcha');
 
     await fixture.whenStable();
     fixture.detectChanges();
@@ -212,33 +242,36 @@ describe('RecipePage', () => {
     expect(contentAfterRetry).not.toContain('Recipe details did not load.');
   });
 
-  it('should keep rendering the recipe when view tracking fails', async () => {
-    const fixture = TestBed.createComponent(RecipePage);
-    fixture.componentRef.setInput('id', 'dirty-matcha');
+  it('should open the share menu on a phone', async () => {
+    const share = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
+    Object.defineProperty(navigator, 'share', { value: share, configurable: true });
+    try {
+      const fixture = TestBed.createComponent(RecipePage);
+      fixture.componentRef.setInput('id', 'dirty-matcha');
+      fixture.detectChanges();
+      expectRecipeDetailRequest('dirty-matcha').flush(createRecipeDetail('dirty-matcha'));
+      await fixture.whenStable();
+      fixture.detectChanges();
 
-    fixture.detectChanges();
-
-    expectRecipeDetailRequest('dirty-matcha').flush(createRecipeDetail('dirty-matcha'));
-    await Promise.resolve();
-
-    expectRecipeViewRequest('dirty-matcha').flush('Tracking error', { status: 500, statusText: 'Server Error' });
-
-    await fixture.whenStable();
-    fixture.detectChanges();
-
-    const content = (fixture.nativeElement as HTMLElement).textContent ?? '';
-    expect(content).toContain('Dirty Matcha');
-    expect(content).not.toContain('Recipe details did not load.');
+      findButton(fixture.nativeElement as HTMLElement, 'Share')?.click();
+      expect(share).toHaveBeenCalledWith({
+        title: 'Dirty Matcha',
+        url: expect.stringMatching(/\/r\/dirty-matcha\?ref=share&c=recipe$/),
+      });
+    } finally {
+      vi.unstubAllGlobals();
+      Reflect.deleteProperty(navigator, 'share');
+    }
   });
 
-  it('should send a new recipe view request when the route id changes', async () => {
+  it('should load another recipe when the route id changes', async () => {
     const fixture = TestBed.createComponent(RecipePage);
     fixture.componentRef.setInput('id', 'dirty-matcha');
 
     fixture.detectChanges();
 
     expectRecipeDetailRequest('dirty-matcha').flush(createRecipeDetail('dirty-matcha'));
-    await flushRecipeViewRequest('dirty-matcha');
     await fixture.whenStable();
 
     fixture.componentRef.setInput('id', 'orange-americano');
@@ -247,7 +280,6 @@ describe('RecipePage', () => {
     expectRecipeDetailRequest('orange-americano').flush(
       createRecipeDetail('orange-americano', { title: 'Orange Americano' }),
     );
-    await flushRecipeViewRequest('orange-americano');
 
     await fixture.whenStable();
     fixture.detectChanges();
@@ -258,16 +290,6 @@ describe('RecipePage', () => {
   function expectRecipeDetailRequest(id: string) {
     const encodedId = encodeURIComponent(id);
     return httpController.expectOne((req) => req.method === 'GET' && req.url === `${recipesEndpoint}/${encodedId}`);
-  }
-
-  function expectRecipeViewRequest(id: string) {
-    const encodedId = encodeURIComponent(id);
-    return httpController.expectOne((req) => req.method === 'POST' && req.url === `${recipesEndpoint}/${encodedId}/view`);
-  }
-
-  async function flushRecipeViewRequest(id: string): Promise<void> {
-    await Promise.resolve();
-    expectRecipeViewRequest(id).flush(null);
   }
 });
 
@@ -307,10 +329,18 @@ function createRecipeDetail(id: string, overrides?: Partial<RecipeDetailDto>): R
       { order: 3, instruction: 'Pour espresso on top.' },
     ],
     images: [
-      { url: 'https://images.example.com/dirty-matcha-hero.jpg', caption: 'Dirty Matcha Hero', order: 1 },
-      { url: 'https://images.example.com/dirty-matcha-side.jpg', caption: 'Dirty Matcha Side', order: 2 },
+      { id: 'https://images.example.com/dirty-matcha-hero.jpg', url: 'https://images.example.com/dirty-matcha-hero.jpg', caption: 'Dirty Matcha Hero', order: 1 },
+      { id: 'https://images.example.com/dirty-matcha-side.jpg', url: 'https://images.example.com/dirty-matcha-side.jpg', caption: 'Dirty Matcha Side', order: 2 },
     ],
     tags: ['matcha', 'iced'],
+    homeBrews: 0,
+    tastesLike: null,
+    remixOf: null,
+    drink: null,
+    drinks: [],
+    rating: null,
+    raters: 0,
+    ownerProfileId: null,
     ...overrides,
   };
 }

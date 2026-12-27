@@ -1,34 +1,143 @@
-import { Routes } from '@angular/router';
-import { adminAuthGuard, adminChildAuthGuard } from './core/auth/admin-auth.guard';
-import { AdminRecipesPage } from './features/admin/admin-recipes-page';
-import { AdminShell } from './features/admin/admin-shell';
-import { HomePage } from './features/home/home-page';
-import { RecipePage } from './features/recipe/recipe-page';
+import { inject } from '@angular/core';
+import { ActivatedRouteSnapshot, Router, Routes } from '@angular/router';
+import { adminRoleGuard, moderatorRoleGuard } from './core/auth/admin-role.guard';
+import { signedInGuard } from './core/auth/signed-in.guard';
+import { I18nService } from './core/i18n/i18n.service';
+import { FindPage } from './features/find/find-page';
 
-export const routes: Routes = [
+/** The recipe library was the home page. Links to it with a search or filter still work. */
+const olderLibraryLinks = ({ queryParams, parent }: ActivatedRouteSnapshot) =>
+  ['search', 'category', 'tag'].some((name) => name in queryParams)
+    ? inject(Router).createUrlTree([parent?.url.length ? '/ms/recipes' : '/recipes'], {
+        queryParams,
+      })
+    : true;
+
+/** Pages that exist in both languages: English at the root, Malay under /ms. */
+const pages: Routes = [
+  { path: '', component: FindPage, canActivate: [olderLibraryLinks] },
   {
-    path: '',
-    component: HomePage,
+    path: 'recipes',
+    loadComponent: () => import('./features/home/recipes-page').then((m) => m.RecipesPage),
   },
   {
     path: 'r/:id',
-    component: RecipePage,
+    loadComponent: () => import('./features/recipe/recipe-page').then((m) => m.RecipePage),
+  },
+  {
+    path: 'search',
+    loadComponent: () => import('./features/search/search-page').then((m) => m.SearchPage),
+  },
+  {
+    path: 'drinks/:slug',
+    loadComponent: () => import('./features/find/drink-page').then((m) => m.DrinkPage),
+  },
+  {
+    path: 'drinks/:slug/near/:area',
+    loadComponent: () => import('./features/find/drink-page').then((m) => m.DrinkPage),
+  },
+  {
+    path: 'add',
+    loadComponent: () => import('./features/cups/add-page').then((m) => m.AddPage),
+  },
+  {
+    path: 'log',
+    loadComponent: () => import('./features/cups/log-page').then((m) => m.LogPage),
+  },
+  {
+    path: 'add-place',
+    loadComponent: () => import('./features/cups/add-place-page').then((m) => m.AddPlacePage),
+    canActivate: [signedInGuard],
+  },
+  {
+    path: 'brew/new',
+    loadComponent: () => import('./features/brew/recipe-form-page').then((m) => m.RecipeFormPage),
+    canActivate: [signedInGuard],
+  },
+  {
+    path: 'brew/:id/edit',
+    loadComponent: () => import('./features/brew/recipe-form-page').then((m) => m.RecipeFormPage),
+    canActivate: [signedInGuard],
+  },
+  {
+    path: 'my-list',
+    loadComponent: () => import('./features/cups/my-list-page').then((m) => m.MyListPage),
+  },
+  {
+    path: 'my-recipes',
+    loadComponent: () => import('./features/brew/my-recipes-page').then((m) => m.MyRecipesPage),
+    canActivate: [signedInGuard],
+  },
+  {
+    path: 'settings',
+    loadComponent: () => import('./features/settings/settings-page').then((m) => m.SettingsPage),
+    canActivate: [signedInGuard],
+  },
+  {
+    path: 'sign-in',
+    loadComponent: () => import('./features/sign-in/sign-in-page').then((m) => m.SignInPage),
+  },
+  {
+    path: 'manifesto',
+    loadComponent: () => import('./features/about/manifesto-page').then((m) => m.ManifestoPage),
+  },
+  {
+    path: 'privacy',
+    loadComponent: () => import('./features/about/privacy-page').then((m) => m.PrivacyPage),
+  },
+];
+
+export const routes: Routes = [
+  ...pages,
+  {
+    path: 'ms',
+    children: pages,
+    canActivate: [
+      () =>
+        inject(I18nService)
+          .loadTexts('ms')
+          .then(() => true),
+    ],
   },
   {
     path: 'admin',
-    component: AdminShell,
-    canActivate: [adminAuthGuard],
-    canActivateChild: [adminChildAuthGuard],
+    loadComponent: () => import('./features/admin/admin-shell').then((m) => m.AdminShell),
+    canActivate: [moderatorRoleGuard],
     children: [
-      {
-        path: '',
-        pathMatch: 'full',
-        redirectTo: 'recipes',
-      },
+      { path: '', pathMatch: 'full', redirectTo: 'recipes' },
       {
         path: 'recipes',
-        component: AdminRecipesPage,
+        loadComponent: () =>
+          import('./features/mod/review-recipes-page').then((m) => m.ReviewRecipesPage),
+      },
+      {
+        path: 'reports',
+        loadComponent: () => import('./features/mod/reports-page').then((m) => m.ReportsPage),
+      },
+      {
+        path: 'new-accounts',
+        loadComponent: () =>
+          import('./features/mod/young-scores-page').then((m) => m.YoungScoresPage),
+      },
+      {
+        path: 'menus',
+        loadComponent: () => import('./features/mod/menus-page').then((m) => m.MenusPage),
+      },
+      {
+        path: 'places',
+        loadComponent: () =>
+          import('./features/admin/admin-places-page').then((m) => m.AdminPlacesPage),
+        canActivate: [adminRoleGuard],
+      },
+      {
+        path: 'users',
+        loadComponent: () =>
+          import('./features/admin/admin-users-page').then((m) => m.AdminUsersPage),
+        canActivate: [adminRoleGuard],
       },
     ],
   },
+  // The pages of moderators had addresses of their own.
+  { path: 'mod', pathMatch: 'full', redirectTo: 'admin/recipes' },
+  { path: 'mod/:page', redirectTo: 'admin/:page' },
 ];

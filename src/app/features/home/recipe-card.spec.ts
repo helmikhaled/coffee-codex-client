@@ -44,5 +44,10 @@ function createRecipeSummary(id: string, title: string): RecipeSummaryDto {
     brewCount: 1200,
     authorName: 'Coffee Codex',
     difficulty: 'Beginner',
+    timeInMinutes: null,
+    drink: null,
+    drinks: [],
+    rating: null,
+    raters: 0,
   };
 }

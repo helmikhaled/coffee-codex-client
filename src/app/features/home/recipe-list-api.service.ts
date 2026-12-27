@@ -44,14 +44,6 @@ export class RecipeListApiService {
     return this.getRecipes({ page: 1, pageSize, ...query });
   }
 
-  getNextPage(
-    currentPage: number,
-    pageSize: number,
-    query?: Pick<RecipeListQueryDto, 'category' | 'tag' | 'search'>,
-  ): Observable<PagedResponseDto<RecipeSummaryDto>> {
-    return this.getRecipes({ page: currentPage + 1, pageSize, ...query });
-  }
-
   getRandomRecipe(): Observable<RandomRecipeDto> {
     return this.httpClient.get<RandomRecipeDto>(`${this.recipesEndpoint}/random`);
   }

@@ -1,94 +1,156 @@
-import { computed, inject, Injectable } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { AuthService } from '@auth0/auth0-angular';
-import { User } from '@auth0/auth0-spa-js';
+import { DOCUMENT } from '@angular/common';
+import { computed, inject, Injectable, signal } from '@angular/core';
 import { Router, UrlTree } from '@angular/router';
-import { firstValueFrom, Observable, of } from 'rxjs';
-import { map, switchMap, take } from 'rxjs/operators';
+import type { User } from '@auth0/auth0-spa-js';
+import { from, Observable, of } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { hasAuthProviderConfiguration } from './auth-provider.config';
+import { AuthClient, hasAuthProviderConfiguration, LOAD_AUTH_CLIENT } from './auth-client';
+
+/** "email" is a code by email. "other" is the page of Auth0 with Google and a password. */
+export type SignInWay = 'email' | 'other';
 
 @Injectable({ providedIn: 'root' })
 export class AuthFacade {
-  private readonly authService = inject(AuthService, { optional: true });
   private readonly router = inject(Router);
+  private readonly document = inject(DOCUMENT);
+  private readonly loadClient = inject(LOAD_AUTH_CLIENT);
   private readonly authConfigured = hasAuthProviderConfiguration(environment.auth);
+  private loadedClient?: Promise<AuthClient>;
 
-  private readonly loadingState = toSignal(this.authService?.isLoading$ ?? of(false), { initialValue: false });
-  private readonly authenticatedState = toSignal(this.authService?.isAuthenticated$ ?? of(false), { initialValue: false });
-  private readonly userState = toSignal<User | null | undefined>(this.authService?.user$ ?? of(null), { initialValue: null });
+  private readonly loadingState = signal(false);
+  private readonly userState = signal<User | null>(null);
 
   readonly isConfigured = computed(() => this.authConfigured);
-  readonly isLoading = computed(() => this.authConfigured && this.loadingState());
-  readonly isAuthenticated = computed(() => this.authConfigured && this.authenticatedState());
-  readonly user = computed(() => (this.isAuthenticated() ? this.userState() ?? null : null));
-  readonly canShowAdminNavigation = computed(() => this.isAuthenticated());
-  readonly canStartLogin = computed(() => this.isConfigured() && !this.isLoading() && !this.isAuthenticated());
+  readonly isLoading = this.loadingState.asReadonly();
+  readonly user = this.userState.asReadonly();
+  readonly isAuthenticated = computed(() => !!this.userState());
+  readonly canStartLogin = computed(
+    () => this.authConfigured && !this.isLoading() && !this.isAuthenticated(),
+  );
 
-  async login(target: string = this.router.url): Promise<boolean> {
-    const authService = this.authService;
+  /** Settled once we know whether the person is signed in. */
+  private readonly ready = this.start();
 
-    if (!authService || !this.canStartLogin()) {
+  /** Without a way, people choose one first. */
+  async login(target: string = this.router.url, way?: SignInWay): Promise<boolean> {
+    if (!this.canStartLogin()) {
       return false;
     }
 
-    const normalizedTarget = this.normalizeTarget(target);
-    await firstValueFrom(
-      authService.loginWithRedirect({
-        appState: {
-          target: normalizedTarget,
-        },
-      }),
-    );
+    if (!way && environment.auth.hasEmailCode) {
+      return this.router.navigateByUrl(this.signInPage(target));
+    }
+
+    const client = await this.client();
+    await client.loginWithRedirect({
+      appState: { target: target.startsWith('/') ? target : '/' },
+      ...(way === 'email' ? { authorizationParams: { connection: 'email' } } : {}),
+    });
     return true;
   }
 
   requireAuthentication(target: string): Observable<boolean | UrlTree> {
-    const authService = this.authService;
-
-    if (!authService || !this.isConfigured()) {
+    if (!this.authConfigured) {
       return of(this.router.parseUrl('/'));
     }
 
-    const normalizedTarget = this.normalizeTarget(target);
-
-    return authService.isAuthenticated$.pipe(
-      take(1),
-      switchMap((isAuthenticated) => {
-        if (isAuthenticated) {
-          return of(true);
+    return from(
+      this.ready.then(async () => {
+        if (!this.isAuthenticated() && environment.auth.hasEmailCode) {
+          return this.signInPage(target);
         }
-
-        return authService.loginWithRedirect({
-          appState: {
-            target: normalizedTarget,
-          },
-        }).pipe(map(() => false));
+        if (!this.isAuthenticated()) {
+          await this.login(target);
+        }
+        return this.isAuthenticated();
       }),
     );
   }
 
-  async logout(): Promise<boolean> {
-    const authService = this.authService;
+  /** For requests to our own API. */
+  async getToken(): Promise<string> {
+    await this.ready;
+    return (await this.client()).getTokenSilently();
+  }
 
-    if (!authService || !this.isConfigured()) {
-      if (this.router.url.startsWith('/admin')) {
+  async logout(): Promise<boolean> {
+    if (!this.authConfigured) {
+      if (/^\/(admin|mod)\b/.test(this.router.url)) {
         await this.router.navigateByUrl('/');
       }
       return false;
     }
 
-    await firstValueFrom(
-      authService.logout({
-        logoutParams: {
-          returnTo: environment.auth.logoutReturnUri,
-        },
-      }),
-    );
+    const client = await this.client();
+    await client.logout({ logoutParams: { returnTo: environment.auth.logoutReturnUri } });
     return true;
   }
 
-  private normalizeTarget(target: string): string {
-    return target.startsWith('/') ? target : '/';
+  private signInPage(target: string): UrlTree {
+    return this.router.createUrlTree([/^\/ms\b/.test(target) ? '/ms/sign-in' : '/sign-in'], {
+      queryParams: { to: target },
+    });
+  }
+
+  /** Whether the sign-in is over. Without a connection it is not. */
+  private async isOver(client: AuthClient): Promise<boolean> {
+    try {
+      await client.getTokenSilently();
+      return false;
+    } catch (error) {
+      const code = (error as { error?: string }).error;
+      return !!code && code !== 'timeout';
+    }
+  }
+
+  /** The sign-in library leaves these while someone is signed in. Safari may forget the cookie first. */
+  private wasSignedIn(): boolean {
+    return (
+      /auth0\.\S*is\.authenticated=/.test(this.document.cookie) ||
+      Object.keys(localStorage).some((key) => key.startsWith('@@auth0spajs@@'))
+    );
+  }
+
+  private async start(): Promise<void> {
+    const query = new URLSearchParams(this.document.location?.search);
+    const isReturning = query.has('state') && (query.has('code') || query.has('error'));
+    if (!this.authConfigured || !(isReturning || this.wasSignedIn())) {
+      return;
+    }
+
+    this.loadingState.set(true);
+    let target = '/';
+    let isOver = false;
+    try {
+      const client = await this.client();
+      if (isReturning) {
+        const { appState } = await client.handleRedirectCallback<{ target?: string }>();
+        target = appState?.target ?? '/';
+      } else {
+        isOver = await this.isOver(client);
+      }
+
+      this.userState.set(
+        !isOver && (await client.isAuthenticated()) ? ((await client.getUser()) ?? null) : null,
+      );
+    } catch {
+      // They closed the sign-in page, or it was too long ago. They can start again.
+      this.userState.set(null);
+    } finally {
+      this.loadingState.set(false);
+    }
+
+    if (isReturning) {
+      void this.router.navigateByUrl(target, { replaceUrl: true });
+    }
+  }
+
+  private client(): Promise<AuthClient> {
+    // After a lost connection, the next try downloads it again.
+    this.loadedClient ??= this.loadClient().catch((error: unknown) => {
+      this.loadedClient = undefined;
+      throw error;
+    });
+    return this.loadedClient;
   }
 }

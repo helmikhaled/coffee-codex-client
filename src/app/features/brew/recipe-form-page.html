@@ -1,0 +1,357 @@
+<div class="mx-auto max-w-xl pb-10 pt-2 sm:pt-4">
+  @if (isReview()) {
+    <a routerLink="/admin/recipes" class="text-link">← {{ t().brew.backToReview }}</a>
+  }
+  @if (done(); as outcome) {
+    <h1 #heading tabindex="-1" class="page-title outline-none">{{ t().brew.done[outcome] }}</h1>
+    <p class="mt-3 text-soft">{{ t().brew.doneHelp[outcome] }}</p>
+    @if (!isReview()) {
+      <a [routerLink]="i18n.link('/my-recipes')" class="btn-primary mt-6">{{
+        t().myRecipes.title
+      }}</a>
+    }
+  } @else if (source.error()) {
+    <h1 class="page-title">{{ t().recipe.notFound }}</h1>
+    <p class="mt-3 text-soft">{{ t().recipe.notFoundHelp }}</p>
+    <button type="button" class="btn-outline mt-6" (click)="source.reload()">
+      {{ t().search.retry }}
+    </button>
+  } @else if (source.isLoading()) {
+    <p class="text-soft">{{ t().settings.loading }}</p>
+  } @else {
+    <h1 class="page-title">
+      {{ id() ? t().brew.editTitle : remix() ? t().brew.remixTitle : t().brew.title }}
+    </h1>
+    @if (source.hasValue() && source.value(); as from) {
+      @if (from.rejectionReason) {
+        <p class="mt-4 border-l-[3px] border-ink pl-4 font-semibold">
+          {{ t().brew.reason(from.rejectionReason) }}
+        </p>
+      }
+      @if (remix()) {
+        <p class="mt-2 text-soft">{{ t().brew.remixOf(from.recipe.title) }}</p>
+      }
+    }
+    <h2 #heading tabindex="-1" class="mt-6 text-2xl font-medium tracking-[-0.03em] outline-none">
+      {{ t().brew.step(stepNumber(), t().brew.steps[step()]) }}
+    </h2>
+
+    <form [formGroup]="form" class="mt-5 grid gap-7" (submit)="$event.preventDefault()">
+      @if (step() === 'basics') {
+        <ng-container formGroupName="basics">
+          <label class="field-label">
+            {{ t().brew.name }}
+            <input
+              type="text"
+              maxlength="100"
+              autocomplete="off"
+              class="field"
+              formControlName="title"
+              [attr.aria-invalid]="isWrong(basics.title)"
+            />
+          </label>
+          <label class="field-label">
+            {{ t().brew.description }}
+            <textarea
+              rows="3"
+              maxlength="2000"
+              class="field h-auto py-2"
+              formControlName="description"
+              [attr.aria-invalid]="isWrong(basics.description)"
+            ></textarea>
+          </label>
+          <div class="grid grid-cols-2 gap-3">
+            <label class="field-label">
+              {{ t().recipe.categoryLabel }}
+              <select
+                class="field"
+                formControlName="category"
+                [attr.aria-invalid]="isWrong(basics.category)"
+              >
+                <option value="">{{ t().brew.choose }}</option>
+                @for (option of categories; track option) {
+                  <option [value]="option">{{ t().recipe.category[option] }}</option>
+                }
+              </select>
+            </label>
+            <label class="field-label">
+              {{ t().recipe.level }}
+              <select class="field" formControlName="difficulty">
+                @for (option of difficulties; track option) {
+                  <option [value]="option">{{ t().recipe.difficulty[option] }}</option>
+                }
+              </select>
+            </label>
+          </div>
+          <label class="field-label">
+            {{ t().brew.time }}
+            <input
+              type="text"
+              inputmode="numeric"
+              maxlength="4"
+              class="field max-w-32 !block"
+              formControlName="timeInMinutes"
+              [attr.aria-invalid]="isWrong(basics.timeInMinutes)"
+            />
+          </label>
+          <ng-container formArrayName="drinks">
+            <label class="field-label">
+              {{ t().brew.drink }}
+              <select class="field" [formControlName]="0">
+                <option value="">{{ t().brew.noDrink }}</option>
+                @for (option of drinks(); track option.id) {
+                  <option [value]="option.id">{{ option.name }}</option>
+                }
+              </select>
+            </label>
+            @if (basics.drinks.value[0]) {
+              <fieldset>
+                <legend class="field-label">{{ t().brew.otherDrinks }}</legend>
+                <div class="grid grid-cols-2 gap-3">
+                  @for (index of [1, 2]; track index) {
+                    <select
+                      class="field"
+                      [formControlName]="index"
+                      [attr.aria-label]="t().brew.drinkNumber(index + 1)"
+                    >
+                      <option value="">{{ t().brew.noOtherDrink }}</option>
+                      @for (option of drinks(); track option.id) {
+                        <option [value]="option.id">{{ option.name }}</option>
+                      }
+                    </select>
+                  }
+                </div>
+              </fieldset>
+            }
+          </ng-container>
+          <label class="field-label">
+            {{ t().brew.tastesLike }}
+            <input
+              type="text"
+              maxlength="100"
+              class="field"
+              [placeholder]="t().brew.tastesLikePlaceholder"
+              formControlName="tastesLike"
+            />
+          </label>
+          <fieldset>
+            <legend class="field-label">{{ t().photo.title }}</legend>
+            @if (photos().length) {
+              <ul class="mt-2 grid grid-cols-3 gap-3">
+                @for (photo of photos(); track photo.id) {
+                  <li>
+                    <app-member-photo
+                      class="aspect-square"
+                      [url]="photo.url"
+                      [alt]="t().photo.number($index + 1)"
+                      (missing)="removePhoto(photo.id)"
+                    />
+                    <button
+                      type="button"
+                      class="min-h-11 text-sm underline"
+                      [attr.aria-label]="t().photo.removeNumber($index + 1)"
+                      (click)="removePhoto(photo.id)"
+                    >
+                      {{ t().myList.remove }}
+                    </button>
+                  </li>
+                }
+              </ul>
+            }
+            @if (canAddPhoto()) {
+              <app-photo-picker
+                class="mt-2"
+                [label]="isUploading() ? t().photo.saving : t().photo.add"
+                [isBusy]="isUploading()"
+                (picked)="addPhoto($event)"
+              />
+            }
+            <p class="mt-2 text-soft">{{ t().photo.help }}</p>
+            @if (photoProblem(); as kind) {
+              <p role="alert" class="problem">{{ t().photo[kind] }}</p>
+            }
+          </fieldset>
+        </ng-container>
+      } @else if (step() === 'brew') {
+        <ng-container formGroupName="brew">
+          <fieldset>
+            <legend class="font-semibold">{{ t().recipe.ingredients }}</legend>
+            <div class="mt-2 grid gap-4" formArrayName="ingredients">
+              @for (row of brew.ingredients.controls; track row; let index = $index) {
+                <div
+                  [formGroupName]="index"
+                  class="grid grid-cols-[1fr_1fr_auto] items-end gap-2 sm:grid-cols-[2fr_1fr_1fr_auto]"
+                >
+                  <label class="field-label col-span-3 sm:col-span-1">
+                    {{ t().brew.ingredient(index + 1) }}
+                    <input
+                      type="text"
+                      maxlength="100"
+                      autocomplete="off"
+                      class="field"
+                      formControlName="name"
+                      [attr.aria-invalid]="isWrong(row.controls.name)"
+                    />
+                  </label>
+                  <label class="field-label">
+                    {{ t().brew.amount }}
+                    <input
+                      type="text"
+                      inputmode="decimal"
+                      maxlength="8"
+                      class="field"
+                      formControlName="quantityValue"
+                      [attr.aria-invalid]="isWrong(row.controls.quantityValue)"
+                    />
+                  </label>
+                  <label class="field-label">
+                    {{ t().brew.unit }}
+                    <input
+                      type="text"
+                      maxlength="20"
+                      autocapitalize="none"
+                      class="field"
+                      [placeholder]="t().brew.unitPlaceholder"
+                      formControlName="unit"
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    class="min-h-11 min-w-11 text-sm underline disabled:opacity-40"
+                    [attr.aria-label]="t().brew.removeIngredient(index + 1)"
+                    [disabled]="brew.ingredients.length === 1"
+                    (click)="brew.ingredients.removeAt(index)"
+                  >
+                    {{ t().myList.remove }}
+                  </button>
+                </div>
+              }
+            </div>
+            @if (brew.ingredients.length < maxLines) {
+              <button type="button" class="btn-outline mt-3" (click)="addIngredient()">
+                {{ t().brew.addIngredient }}
+              </button>
+            }
+          </fieldset>
+
+          <fieldset>
+            <legend class="font-semibold">{{ t().recipe.steps }}</legend>
+            <div class="mt-2 grid gap-4" formArrayName="steps">
+              @for (row of brew.steps.controls; track row; let index = $index) {
+                <div>
+                  <div class="flex items-center justify-between">
+                    <label class="field-label" [for]="'step-' + index">{{
+                      t().brew.stepLabel(index + 1)
+                    }}</label>
+                    <button
+                      type="button"
+                      class="min-h-11 min-w-11 text-sm underline disabled:opacity-40"
+                      [attr.aria-label]="t().brew.removeStep(index + 1)"
+                      [disabled]="brew.steps.length === 1"
+                      (click)="brew.steps.removeAt(index)"
+                    >
+                      {{ t().myList.remove }}
+                    </button>
+                  </div>
+                  <textarea
+                    [id]="'step-' + index"
+                    rows="2"
+                    maxlength="1000"
+                    class="field !mt-0 h-auto py-2"
+                    [formControlName]="index"
+                    [attr.aria-invalid]="isWrong(row)"
+                  ></textarea>
+                </div>
+              }
+            </div>
+            @if (brew.steps.length < maxLines) {
+              <button type="button" class="btn-outline mt-3" (click)="addStep()">
+                {{ t().brew.addStep }}
+              </button>
+            }
+          </fieldset>
+
+          <fieldset>
+            <legend class="font-semibold">{{ t().brew.amounts }}</legend>
+            <div class="mt-2 grid grid-cols-2 gap-3">
+              @for (item of amounts; track item.label) {
+                <label class="field-label">
+                  {{ t().recipe[item.label] }} ({{ item.unit }})
+                  <input
+                    type="text"
+                    inputmode="decimal"
+                    maxlength="7"
+                    class="field"
+                    [formControl]="item.control"
+                    [attr.aria-invalid]="isWrong(item.control)"
+                  />
+                </label>
+              }
+            </div>
+          </fieldset>
+        </ng-container>
+      } @else if (draft(); as recipe) {
+        <div class="grid gap-8">
+          <div class="[overflow-wrap:anywhere]">
+            <p class="heading">{{ recipe.title }}</p>
+            <p class="mt-2 text-soft">{{ recipe.description }}</p>
+            @if (recipe.tastesLike) {
+              <p class="mt-2 text-sm">{{ t().recipe.tastesLike(recipe.tastesLike) }}</p>
+            }
+          </div>
+          @if (photos().length) {
+            <div class="grid grid-cols-3 gap-3">
+              @for (photo of photos(); track photo.id) {
+                <app-member-photo
+                  class="aspect-square"
+                  [url]="photo.url"
+                  [alt]="t().photo.number($index + 1)"
+                />
+              }
+            </div>
+          }
+          <app-recipe-brew-specs [brewSpecs]="preview().specs" />
+          <app-recipe-ingredients [ingredients]="recipe.ingredients" />
+          <app-recipe-preparation-steps [steps]="preview().steps" />
+          @if (!id()) {
+            <p class="text-soft">{{ t().brew.reviewHelp(user.profile()?.displayName ?? '') }}</p>
+          }
+        </div>
+      }
+    </form>
+
+    @if (problem(); as kind) {
+      <p role="alert" class="problem">{{ t().brew[kind] }}</p>
+    }
+    <div class="mt-6 flex flex-wrap gap-3">
+      @switch (step()) {
+        @case ('basics') {
+          <button type="button" class="btn-primary" (click)="goTo('brew')">
+            {{ t().brew.next }}
+          </button>
+        }
+        @case ('brew') {
+          <button type="button" class="btn-primary" (click)="goTo('review')">
+            {{ t().brew.check }}
+          </button>
+          <button type="button" class="btn-outline" (click)="goTo('basics')">
+            {{ t().brew.back }}
+          </button>
+        }
+        @case ('review') {
+          <button
+            type="button"
+            class="btn-primary"
+            [disabled]="isSaving() || isUploading()"
+            (click)="save()"
+          >
+            {{ isSaving() ? t().log.saving : id() ? t().brew.saveChanges : t().brew.send }}
+          </button>
+          <button type="button" class="btn-outline" [disabled]="isSaving()" (click)="goTo('brew')">
+            {{ t().brew.back }}
+          </button>
+        }
+      }
+    </div>
+  }
+</div>

@@ -3,6 +3,7 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { DifficultyLevel, RecipeCategory } from '../../contracts/recipe-summary.dto';
 import { AuthorDto, BrewSpecsDto, ImageDto, IngredientDto, RecipeDetailDto, StepDto } from '../../contracts/recipe-detail.dto';
+import { publicPhotoUrl } from '../photos/photos.service';
 import { RecipeDetailApiService } from './recipe-detail-api.service';
 
 @Injectable()
@@ -15,7 +16,6 @@ export class RecipeDetailStore {
   private readonly _hasLoaded = signal(false);
   private readonly _notFound = signal(false);
   private readonly _lastRequestedId = signal<string | null>(null);
-  private readonly _lastRecordedViewId = signal<string | null>(null);
 
   readonly recipe = this._recipe.asReadonly();
   readonly isLoading = this._isLoading.asReadonly();
@@ -49,7 +49,6 @@ export class RecipeDetailStore {
       const recipe = this.normalizeRecipe(response);
       this._recipe.set(recipe);
       this._hasLoaded.set(true);
-      void this.recordRecipeView(recipe.id);
     } catch (error) {
       this._recipe.set(null);
       this._hasLoaded.set(true);
@@ -75,20 +74,6 @@ export class RecipeDetailStore {
     await this.load(id);
   }
 
-  private async recordRecipeView(id: string): Promise<void> {
-    if (!id || this._lastRecordedViewId() === id) {
-      return;
-    }
-
-    this._lastRecordedViewId.set(id);
-
-    try {
-      await firstValueFrom(this.api.recordRecipeView(id));
-    } catch {
-      // Recording a view is a non-blocking side effect and should not disrupt recipe rendering.
-    }
-  }
-
   private normalizeRecipe(recipe: RecipeDetailDto): RecipeDetailDto {
     const title = recipe.title?.trim() || 'Untitled Recipe';
 
@@ -104,6 +89,14 @@ export class RecipeDetailStore {
       steps: this.normalizeSteps(recipe.steps),
       images: this.normalizeImages(recipe.images, title),
       tags: this.normalizeTags(recipe.tags),
+      homeBrews: recipe.homeBrews ?? 0,
+      drink: recipe.drink ?? null,
+      drinks: recipe.drinks ?? [],
+      rating: recipe.rating ?? null,
+      raters: recipe.raters ?? 0,
+      tastesLike: recipe.tastesLike ?? null,
+      remixOf: recipe.remixOf ?? null,
+      ownerProfileId: recipe.ownerProfileId ?? null,
     };
   }
 
@@ -155,7 +148,8 @@ export class RecipeDetailStore {
     }
 
     return images.map((image, index) => ({
-      url: image.url?.trim() || '',
+      id: image.id,
+      url: publicPhotoUrl(image.url?.trim() || ''),
       caption: image.caption?.trim() || `${title} image ${index + 1}`,
       order: Number.isFinite(image.order) ? image.order : index + 1,
     }));

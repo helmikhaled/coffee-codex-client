@@ -1,0 +1,140 @@
+<div class="max-w-xl space-y-12 pb-10 pt-2 sm:pt-4">
+  <header class="space-y-2">
+    <h1 class="page-title">{{ t().settings.title }}</h1>
+  </header>
+
+  @if (isDeleted()) {
+    <p role="status" class="text-2xl font-medium tracking-[-0.03em]">
+      {{ t().settings.delete.done }}
+    </p>
+  } @else if (userFacade.profile(); as profile) {
+    <form [formGroup]="form" (ngSubmit)="save()" class="space-y-7">
+      <p class="text-base text-soft">
+        {{ t().settings.role }}
+        <strong class="font-medium">{{ t().settings.roles[profile.role] }}</strong>
+      </p>
+
+      <div class="space-y-2">
+        <label for="display-name" class="field-label">{{ t().settings.name }}</label>
+        <input
+          id="display-name"
+          type="text"
+          autocomplete="nickname"
+          formControlName="displayName"
+          class="field"
+        />
+        @if (form.controls.displayName.touched && form.controls.displayName.invalid) {
+          <p class="text-base text-rose-700 dark:text-rose-400">
+            {{ t().settings.nameHelp }}
+          </p>
+        }
+      </div>
+
+      <div class="space-y-2">
+        <label for="handle" class="field-label">{{ t().settings.handle }}</label>
+        <input
+          id="handle"
+          type="text"
+          autocapitalize="none"
+          autocomplete="off"
+          spellcheck="false"
+          aria-describedby="handle-help"
+          formControlName="handle"
+          class="field"
+        />
+        <p
+          id="handle-help"
+          class="text-base"
+          [class]="
+            form.controls.handle.touched && form.controls.handle.invalid
+              ? 'text-rose-700 dark:text-rose-400'
+              : 'text-soft '
+          "
+        >
+          {{ t().settings.handleHelp }}
+        </p>
+      </div>
+
+      <label class="flex items-start gap-3 text-base text-ink">
+        <input type="checkbox" formControlName="isPrivate" class="mt-0.5 h-5 w-5 accent-ink" />
+        <span>{{ t().settings.private }}</span>
+      </label>
+
+      <div class="flex flex-wrap items-center gap-4">
+        <button type="submit" [disabled]="isSaving()" class="btn-primary">
+          {{ isSaving() ? t().settings.saving : t().settings.save }}
+        </button>
+        <p role="status" class="text-base text-ink">
+          {{ saved() ? t().settings.saved : '' }}
+        </p>
+      </div>
+
+      @if (saveError(); as message) {
+        <p role="alert" class="text-base text-rose-700 dark:text-rose-400">{{ message }}</p>
+      }
+    </form>
+
+    <section class="border-t border-line pt-8" aria-labelledby="delete-heading">
+      <h2 id="delete-heading" class="section-title">{{ t().settings.delete.title }}</h2>
+      <p class="mt-3">
+        {{ t().settings.delete.help }}
+        <a
+          [routerLink]="i18n.link('/privacy')"
+          class="font-semibold underline underline-offset-4"
+          >{{ t().footer.privacy }}</a
+        >
+      </p>
+      @if (isConfirming()) {
+        <div class="mt-5 border-l-[3px] border-ink pl-4">
+          <p class="font-semibold">{{ t().settings.delete.sure }}</p>
+          @if (canKeepRecipes()) {
+            <label class="mt-3 flex items-start gap-3">
+              <input
+                #keepField
+                type="checkbox"
+                class="mt-1 h-5 w-5 shrink-0 accent-ink"
+                [checked]="keepRecipes()"
+                (change)="keepRecipes.set(keepField.checked)"
+              />
+              {{ t().settings.delete.keepRecipes }}
+            </label>
+          }
+          <div class="mt-4 flex flex-wrap gap-3">
+            <button
+              type="button"
+              class="btn-primary"
+              [disabled]="isDeleting()"
+              (click)="deleteAccount()"
+            >
+              {{ isDeleting() ? t().settings.delete.busy : t().settings.delete.confirm }}
+            </button>
+            <button
+              type="button"
+              class="btn-outline"
+              [disabled]="isDeleting()"
+              (click)="isConfirming.set(false)"
+            >
+              {{ t().settings.delete.cancel }}
+            </button>
+          </div>
+          @if (deleteFailed()) {
+            <p role="alert" class="problem">{{ t().settings.delete.failed }}</p>
+          }
+        </div>
+      } @else {
+        <button type="button" class="btn-outline mt-5" (click)="isConfirming.set(true)">
+          {{ t().settings.delete.title }}
+        </button>
+      }
+    </section>
+  } @else if (userFacade.status() === 'error') {
+    <div role="alert" class="space-y-4">
+      <p class="text-ink">{{ t().settings.accountFailed }}</p>
+      <button type="button" (click)="userFacade.loadProfile()" class="btn-outline">
+        {{ t().settings.tryAgain }}
+      </button>
+    </div>
+  } @else {
+    <p class="text-soft">{{ t().settings.loading }}</p>
+  }
+</div>

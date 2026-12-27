@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
+import { I18nService } from '../../core/i18n/i18n.service';
 import { AuthorDto } from '../../contracts/recipe-detail.dto';
 import { RecipeCategory } from '../../contracts/recipe-summary.dto';
 
@@ -9,39 +10,30 @@ import { RecipeCategory } from '../../contracts/recipe-summary.dto';
     class: 'block',
   },
   template: `
-    <section class="space-y-4" aria-labelledby="recipe-metadata-heading">
-      <div class="space-y-1">
-        <p class="text-[0.7rem] uppercase tracking-[0.22em] text-stone-500 dark:text-stone-400">Recipe Metadata</p>
-        <h2 id="recipe-metadata-heading" class="font-serif text-2xl text-stone-900 dark:text-stone-50 sm:text-3xl">
-          Notes
+    <section class="grid gap-x-10 gap-y-5 sm:grid-cols-3" aria-labelledby="recipe-metadata-heading">
+      <div class="sm:col-span-3">
+        <h2 id="recipe-metadata-heading" class="section-title">
+          {{ t().recipe.notes }}
         </h2>
       </div>
 
-      <div class="rounded-2xl border border-stone-200/80 bg-white/85 p-4 dark:border-stone-800 dark:bg-stone-900/80 sm:p-5">
-        <p class="text-[0.66rem] uppercase tracking-[0.18em] text-stone-500 dark:text-stone-400">Category</p>
-        <p class="mt-1 text-base font-semibold text-stone-900 dark:text-stone-100">{{ category() }}</p>
+      <div class="border-t border-line pt-3">
+        <p class="text-soft">{{ t().recipe.categoryLabel }}</p>
+        <p class="mt-1 text-base font-semibold text-ink">{{ t().recipe.category[category()] }}</p>
       </div>
 
-      <div class="rounded-2xl border border-stone-200/80 bg-white/85 p-4 dark:border-stone-800 dark:bg-stone-900/80 sm:p-5">
-        <p class="text-[0.66rem] uppercase tracking-[0.18em] text-stone-500 dark:text-stone-400">Tags</p>
+      <div class="border-t border-line pt-3">
+        <p class="text-soft">{{ t().recipe.tags }}</p>
         @if (tags().length > 0) {
-          <div class="mt-3 flex flex-wrap gap-2">
-            @for (tag of tags(); track tag) {
-              <span
-                class="rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-[0.68rem] uppercase tracking-[0.16em] text-amber-900 dark:border-amber-400/25 dark:bg-amber-300/10 dark:text-amber-100"
-              >
-                {{ tag }}
-              </span>
-            }
-          </div>
+          <p class="mt-1 font-semibold">{{ tags().join(', ') }}</p>
         } @else {
-          <p class="mt-2 text-sm text-stone-600 dark:text-stone-300">No tags available.</p>
+          <p class="mt-2 text-soft">{{ t().recipe.noTags }}</p>
         }
       </div>
 
-      <div class="rounded-2xl border border-stone-200/80 bg-white/85 p-4 dark:border-stone-800 dark:bg-stone-900/80 sm:p-5">
-        <p class="text-[0.66rem] uppercase tracking-[0.18em] text-stone-500 dark:text-stone-400">Author</p>
-        <div class="mt-3 flex items-center gap-3">
+      <div class="border-t border-line pt-3">
+        <p class="text-soft">{{ t().recipe.author }}</p>
+        <div class="mt-2 flex items-center gap-3">
           @if (canRenderAuthorAvatar()) {
             <img
               [src]="author().avatarUrl"
@@ -53,19 +45,21 @@ import { RecipeCategory } from '../../contracts/recipe-summary.dto';
             />
           } @else {
             <span
-              class="inline-flex h-11 w-11 items-center justify-center rounded-full bg-stone-200 text-sm font-semibold uppercase text-stone-700 dark:bg-stone-700 dark:text-stone-100"
+              class="inline-flex h-11 w-11 items-center justify-center rounded-full bg-ink/10 text-sm font-semibold text-ink"
               aria-hidden="true"
             >
               {{ authorInitial() }}
             </span>
           }
-          <p class="text-base font-semibold text-stone-900 dark:text-stone-100">{{ author().name }}</p>
+          <p class="text-base font-semibold text-ink">{{ author().name }}</p>
         </div>
       </div>
     </section>
   `,
 })
 export class RecipeMetadata {
+  protected readonly t = inject(I18nService).t;
+
   author = input<AuthorDto>({ id: 'author', name: 'Coffee Codex', avatarUrl: '' });
   category = input<RecipeCategory>('Modern');
   tags = input<string[]>([]);
