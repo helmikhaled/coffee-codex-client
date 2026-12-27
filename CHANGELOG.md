@@ -2,6 +2,12 @@
 
 Versions follow [Semantic Versioning](https://semver.org/).
 
+## 1.0.3
+
+### Fixed
+
+- A recipe without pictures starts with its name, without an empty box
+
 ## 1.0.2
 
 ### Fixed

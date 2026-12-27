@@ -162,6 +162,22 @@ describe('RecipePage', () => {
     expect(activeHeroImage?.getAttribute('src')).toContain('dirty-matcha-side.jpg');
   });
 
+  it('should start with the name when the recipe has no images', async () => {
+    const fixture = TestBed.createComponent(RecipePage);
+    fixture.componentRef.setInput('id', 'no-images');
+
+    fixture.detectChanges();
+
+    expectRecipeDetailRequest('no-images').flush(createRecipeDetail('no-images', { images: [] }));
+
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('h1')).not.toBeNull();
+    expect(root.querySelector('app-recipe-hero-media')).toBeNull();
+  });
+
   it('should hide carousel controls when recipe has only one image', async () => {
     const fixture = TestBed.createComponent(RecipePage);
     fixture.componentRef.setInput('id', 'single-image');
