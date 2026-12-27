@@ -1,0 +1,121 @@
+@if (whereService.positionState() === 'failed') {
+  <p role="alert" class="mb-3 font-semibold">{{ t().find.locationFailed }}</p>
+}
+@if (found(); as found) {
+  <div aria-live="polite">
+    @if (found.places.length) {
+      @if (!hasWinner()) {
+        <p class="mb-3 max-w-md">
+          <strong class="font-semibold">{{ t().find.noWinner(whereService.phrase()) }}</strong> {{ t().find.noWinnerHelp }}
+        </p>
+      }
+      <ol>
+        @for (item of shown(); track item.place.id) {
+          <li class="row grid-cols-[2.125rem_minmax(0,1fr)_auto]" [class.!grid-cols-[minmax(0,1fr)_auto]]="!hasWinner()">
+            @if (hasWinner()) {
+              <span class="text-[1.55rem] font-medium tracking-tight">{{ item.drinkRating === null ? '' : $index + 1 }}</span>
+            }
+            <span class="min-w-0 [overflow-wrap:anywhere]">
+              <a [href]="mapsUrl(item.place)" target="_blank" rel="noreferrer" class="-my-1.5 inline-block py-1.5 font-semibold leading-tight hover:underline"
+                >{{ item.place.name }}<span class="sr-only"> ({{ t().search.googleMaps }})</span></a
+              >
+              <span class="block text-[0.9375rem] leading-snug text-soft">{{ details(item) }}</span>
+            </span>
+            @if (item.drinkRating !== null) {
+              <span class="text-[2rem] font-medium tabular-nums tracking-tight"
+                ><span class="sr-only">{{ t().search.ratingLabel }}</span>{{ i18n.score(item.drinkRating) }}</span
+              >
+            } @else {
+              <span class="flex gap-1.5" role="img" [attr.aria-label]="t().find.cupsSoFar(cupsSoFar(item))">
+                @for (cup of [1, 2, 3]; track cup) {
+                  <i class="small-cup" [class.is-full]="cup <= cupsSoFar(item)"></i>
+                }
+              </span>
+            }
+          </li>
+        }
+      </ol>
+      @if (shown().length < found.places.length) {
+        <button type="button" class="text-link" (click)="isAll.set(true)">{{ t().home.loadMore }}</button>
+      }
+    } @else {
+      <p class="mb-3 max-w-md">
+        <strong class="font-semibold">{{ t().find.unknown(drinkName(), whereService.phrase()) }}</strong>
+        {{ whereService.choice() ? (found.ask.length ? '' : t().find.tryAnother) : t().find.pickArea }}
+      </p>
+    }
+  </div>
+
+  <div class="empty:hidden" aria-live="polite">
+    @if (askState() === 'yes' || askState() === 'no') {
+      <p class="border-t border-line py-3.5">{{ askState() === 'yes' ? t().find.thanksYes : t().find.thanksNo }}</p>
+    }
+    @if (askAbout(); as place) {
+      <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5 border-t border-line py-3.5">
+        <p class="min-w-0 flex-1 basis-56">
+          <a [href]="mapsUrl(place)" target="_blank" rel="noreferrer" class="font-semibold hover:underline">{{ place.name }}</a>
+          <span class="text-[0.9375rem] text-soft"> {{ place.area }}</span><br />
+          {{ t().find.askServes(drinkName()) }}
+        </p>
+        @if (askState() === 'signIn') {
+          <p class="flex flex-wrap items-center gap-x-4 text-[0.9375rem]">
+            {{ t().find.askSignIn }} <button type="button" class="text-link" (click)="signIn()">{{ t().nav.signIn }}</button>
+          </p>
+        } @else {
+          <div class="flex gap-2">
+            <button type="button" class="answer" [disabled]="askState() === 'saving' || cups.isGuest() === undefined" (click)="answer(place, found.drink, true)">{{ t().find.yes }}</button>
+            <button type="button" class="answer" [disabled]="askState() === 'saving' || cups.isGuest() === undefined" (click)="answer(place, found.drink, false)">{{ t().find.no }}</button>
+          </div>
+        }
+        @if (askState() === 'failed') {
+          <p role="alert" class="w-full">{{ t().find.notSaved }}</p>
+        }
+      </div>
+    }
+  </div>
+
+  <div class="border-t border-line pb-2 pt-4" aria-live="polite">
+    @if (had(); as had) {
+      @if (had.compareWith; as other) {
+        <p class="font-semibold">{{ t().log.which }}</p>
+        <div class="mt-3 flex flex-wrap gap-2">
+          <button type="button" class="answer" [disabled]="cupState() === 'saving'" (click)="compare('Better')">{{ found.drink.name }}, {{ had.place.name }}</button>
+          <button type="button" class="answer" [disabled]="cupState() === 'saving'" (click)="compare('Worse')">{{ other.drink }}, {{ i18n.where(other) }}</button>
+          <button type="button" class="answer" [disabled]="cupState() === 'saving'" (click)="compare('Tie')">{{ t().log.tie }}</button>
+        </div>
+      } @else {
+        <p class="font-semibold">{{ t().find.thanksCup(had.place.name, i18n.score(had.score ?? 0)) }}</p>
+        @if (cups.isGuest()) {
+          <p class="mt-1">{{ t().find.onThisDevice }}</p>
+          <button type="button" class="text-link" (click)="cups.signIn()">{{ t().nav.signIn }}</button>
+        } @else {
+          <a [routerLink]="i18n.link('/my-list')" class="text-link">{{ t().log.seeList }}</a>
+        }
+      }
+    } @else if (reaction()) {
+      <p class="font-semibold">{{ t().find.whereWas }}</p>
+      <div class="mt-3 flex flex-wrap gap-2">
+        @for (place of choices(); track place.id) {
+          <button type="button" class="answer" [disabled]="cupState() === 'saving' || cups.isGuest() === undefined" (click)="log(place)">{{ place.name }}</button>
+        }
+        <a [routerLink]="i18n.link('/log')" [queryParams]="{ drink: found.drink.slug, reaction: reaction() }" class="answer">{{ t().find.somewhereElse }}</a>
+      </div>
+      <p class="mt-3 text-[0.9375rem] text-soft">{{ t().find.noName }}</p>
+    } @else {
+      <p class="font-semibold">{{ t().find.hadOne(drinkName()) }}</p>
+      <div class="mt-3 flex flex-wrap gap-2">
+        @for (option of reactions; track option) {
+          <button type="button" class="answer" (click)="reaction.set(option)">{{ t().log.reaction[option] }}</button>
+        }
+      </div>
+    }
+    @if (cupState() === 'failed') {
+      <p role="alert" class="mt-3">{{ t().log.failed }}</p>
+    }
+  </div>
+} @else if (hasFailed()) {
+  <p role="alert">{{ t().search.failed }}</p>
+  <button type="button" class="text-link" (click)="retry.emit()">{{ t().search.retry }}</button>
+} @else {
+  <p class="text-soft">{{ t().search.loading }}</p>
+}

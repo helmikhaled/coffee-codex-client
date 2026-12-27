@@ -1,141 +1,201 @@
-import { ChangeDetectionStrategy, Component, OnDestroy, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  computed,
+  effect,
+  inject,
+  input,
+  untracked,
+  viewChild,
+} from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
+import { I18nService } from '../../core/i18n/i18n.service';
+import { UserFacade } from '../../core/user/user.facade';
+import { DrinkCafes } from '../find/drink-cafes';
+import { tintPage } from '../find/page-tint';
+import { ReportLink } from '../reports/report-link';
+import { ShareLink } from '../share/share-link';
+import { firstRecipeDrinks } from './first-recipes';
 import { RecipeBrewSpecs } from './recipe-brew-specs';
 import { RecipeHeroMedia } from './recipe-hero-media';
 import { RecipeIngredients } from './recipe-ingredients';
 import { RecipeMetadata } from './recipe-metadata';
 import { RecipePreparationSteps } from './recipe-preparation-steps';
 import { RecipeDetailStore } from './recipe-detail.store';
-import { formatBrewCount } from '../../shared/formatters/brew-count';
 
 @Component({
   selector: 'app-recipe-page',
-  imports: [RecipeHeroMedia, RecipeBrewSpecs, RecipeIngredients, RecipePreparationSteps, RecipeMetadata],
+  imports: [
+    RouterLink,
+    DrinkCafes,
+    RecipeHeroMedia,
+    RecipeBrewSpecs,
+    RecipeIngredients,
+    RecipePreparationSteps,
+    RecipeMetadata,
+    ReportLink,
+    ShareLink,
+  ],
   providers: [RecipeDetailStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="space-y-10 pb-10 pt-4 sm:space-y-12 sm:pt-8">
+    <div>
       @if (store.isLoading() && !store.recipe()) {
-        <section
-          class="space-y-6 rounded-[1.75rem] border border-stone-200/80 bg-white/90 p-5 dark:border-stone-800 dark:bg-stone-900/90 sm:p-6"
-          aria-live="polite"
-        >
-          <div class="h-3 w-24 animate-pulse rounded-full bg-stone-200 dark:bg-stone-800"></div>
-          <div class="h-10 w-3/4 animate-pulse rounded-full bg-stone-200 dark:bg-stone-800"></div>
-          <div class="h-5 w-full animate-pulse rounded-full bg-stone-200 dark:bg-stone-800"></div>
-          <div class="h-5 w-2/3 animate-pulse rounded-full bg-stone-200 dark:bg-stone-800"></div>
+        <section class="space-y-6 py-5" aria-live="polite">
+          <div class="h-3 w-24 animate-pulse rounded-full bg-ink/10"></div>
+          <div class="h-10 w-3/4 animate-pulse rounded-full bg-ink/10"></div>
+          <div class="h-5 w-full animate-pulse rounded-full bg-ink/10"></div>
+          <div class="h-5 w-2/3 animate-pulse rounded-full bg-ink/10"></div>
 
           <div class="grid gap-4 sm:grid-cols-2">
-            <div class="aspect-[4/5] animate-pulse rounded-2xl bg-stone-200/90 dark:bg-stone-800/80 sm:aspect-[3/2]"></div>
+            <div class="aspect-square animate-pulse bg-ink/10 sm:aspect-[3/2]"></div>
             <div class="space-y-3">
-              <div class="h-16 animate-pulse rounded-2xl bg-stone-200/90 dark:bg-stone-800/80"></div>
-              <div class="h-16 animate-pulse rounded-2xl bg-stone-200/90 dark:bg-stone-800/80"></div>
-              <div class="h-16 animate-pulse rounded-2xl bg-stone-200/90 dark:bg-stone-800/80"></div>
+              <div class="h-16 animate-pulse bg-ink/10"></div>
+              <div class="h-16 animate-pulse bg-ink/10"></div>
+              <div class="h-16 animate-pulse bg-ink/10"></div>
             </div>
           </div>
         </section>
       } @else if (store.notFound()) {
-        <section
-          class="rounded-[1.75rem] border border-stone-200/80 bg-white/90 px-6 py-10 text-center shadow-[0_20px_50px_-34px_rgba(120,53,15,0.42)] dark:border-stone-800 dark:bg-stone-900/90 dark:shadow-[0_22px_50px_-36px_rgba(0,0,0,0.85)]"
-        >
-          <p class="text-[0.72rem] uppercase tracking-[0.24em] text-stone-500 dark:text-stone-400">Recipe Not Found</p>
-          <h1 class="mt-3 font-serif text-3xl text-stone-900 dark:text-stone-50">This recipe could not be located.</h1>
-          <p class="mx-auto mt-3 max-w-xl text-sm leading-6 text-stone-600 dark:text-stone-300">
-            We could not find a recipe for <span class="font-semibold">/r/{{ id() }}</span>.
-          </p>
+        <section class="py-10">
+          <h1 class="mt-3 section-title">{{ t().recipe.notFound }}</h1>
+          <p class="mt-3 max-w-xl text-soft">{{ t().recipe.notFoundHelp }}</p>
+          <a [routerLink]="i18n.link('/recipes')" class="btn-primary mt-6">{{
+            t().recipe.allRecipes
+          }}</a>
         </section>
-      } @else if (store.error(); as error) {
-        <section
-          class="rounded-[1.75rem] border border-stone-200/80 bg-white/90 px-6 py-10 text-center shadow-[0_20px_50px_-34px_rgba(120,53,15,0.42)] dark:border-stone-800 dark:bg-stone-900/90 dark:shadow-[0_22px_50px_-36px_rgba(0,0,0,0.85)]"
-        >
-          <p class="text-[0.72rem] uppercase tracking-[0.24em] text-stone-500 dark:text-stone-400">Unable To Continue</p>
-          <h1 class="mt-3 font-serif text-3xl text-stone-900 dark:text-stone-50">Recipe details did not load.</h1>
-          <p class="mx-auto mt-3 max-w-xl text-sm leading-6 text-stone-600 dark:text-stone-300">{{ error }}</p>
-          <button
-            type="button"
-            class="mt-6 inline-flex min-w-40 items-center justify-center rounded-full border border-stone-300/80 bg-white px-6 py-3 text-sm font-medium tracking-[0.08em] text-stone-700 transition hover:border-stone-400 hover:bg-stone-100 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100 dark:hover:border-stone-600 dark:hover:bg-stone-800"
-            (click)="retry()"
-          >
-            Try Again
+      } @else if (store.error()) {
+        <section class="py-10">
+          <h1 class="mt-3 section-title">{{ t().recipe.failed }}</h1>
+          <p class="mt-3 max-w-xl text-soft">{{ t().recipe.failedHelp }}</p>
+          <button type="button" class="btn-outline mt-6" (click)="retry()">
+            {{ t().recipe.tryAgain }}
           </button>
         </section>
       } @else if (store.recipe(); as recipe) {
-        <header class="space-y-4">
-          <p class="text-[0.72rem] uppercase tracking-[0.24em] text-stone-500 dark:text-stone-400">Recipe Detail</p>
-          <h1 class="max-w-4xl font-serif text-4xl leading-tight text-stone-900 dark:text-stone-50 sm:text-5xl">
-            {{ recipe.title }}
-          </h1>
-          <p class="max-w-3xl text-base leading-7 text-stone-600 dark:text-stone-300 sm:text-lg">{{ recipe.description }}</p>
-          <div class="flex flex-wrap items-center gap-3 pt-1">
-            <span
-              class="inline-flex items-center rounded-full border border-stone-200/80 bg-white/85 px-4 py-2 text-sm font-medium tracking-[0.08em] text-stone-700 dark:border-stone-700 dark:bg-stone-900/80 dark:text-stone-100"
-            >
-              {{ formatBrewCount(recipe.brewCount) }}
-            </span>
+        <header>
+          <div
+            class="grid gap-x-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] lg:items-center lg:py-6"
+          >
+            <app-recipe-hero-media
+              class="-mx-4 sm:-mx-6 lg:order-2 lg:mx-0"
+              [images]="recipe.images"
+              [title]="recipe.title"
+            />
+            <div class="pb-8 pt-3 lg:p-0">
+              <h1 class="question">
+                {{ recipe.title }}
+              </h1>
+              <p class="mt-3 max-w-2xl text-lg leading-snug">{{ recipe.description }}</p>
+              @if (recipe.tastesLike) {
+                <p class="mt-2">{{ t().recipe.tastesLike(recipe.tastesLike) }}</p>
+              }
+              @if (recipe.remixOf; as original) {
+                <p class="mt-2">
+                  {{ t().recipe.remixOf }}
+                  <a
+                    [routerLink]="[i18n.link('/r'), original.id]"
+                    class="font-semibold underline"
+                    >{{ original.title }}</a
+                  >
+                </p>
+              }
+              <app-recipe-brew-specs class="mt-6" [brewSpecs]="recipe.brewSpecs" />
+              <div class="mt-7 flex flex-wrap items-center gap-2.5">
+                <a
+                  [routerLink]="i18n.link('/log')"
+                  [queryParams]="{ recipe: recipe.id }"
+                  class="btn-primary"
+                  >{{ t().recipe.iBrewedThis }}</a
+                >
+                @if (recipe.drink) {
+                  <button
+                    type="button"
+                    class="btn-outline"
+                    (click)="cafes()?.nativeElement?.scrollIntoView()"
+                  >
+                    {{ t().drink.findIt }}
+                  </button>
+                }
+              </div>
+              <div class="mt-1 flex flex-wrap items-center gap-x-5">
+                <app-share-link shared="recipe" [path]="sharePath()" [name]="recipe.title" />
+                <a
+                  [routerLink]="i18n.link('/brew/new')"
+                  [queryParams]="{ remix: recipe.id }"
+                  class="text-link"
+                  >{{ t().recipe.remix }}</a
+                >
+                @if (canEdit()) {
+                  <a [routerLink]="[i18n.link('/brew'), recipe.id, 'edit']" class="text-link">{{
+                    t().recipe.edit
+                  }}</a>
+                }
+              </div>
+              @if (recipe.rating) {
+                <p class="mt-1 font-semibold">
+                  {{ t().recipe.rated(i18n.score(recipe.rating), recipe.raters) }}
+                </p>
+              }
+              @if (recipe.homeBrews || recipe.brewCount) {
+                <p class="mt-1 text-sm">
+                  {{
+                    recipe.homeBrews
+                      ? t().recipe.brewedAtHome(recipe.homeBrews)
+                      : t().recipe.brewsBefore(recipe.brewCount)
+                  }}
+                </p>
+              }
+            </div>
           </div>
         </header>
 
-        <section
-          class="rounded-2xl border border-stone-200/80 bg-white/85 p-4 dark:border-stone-800 dark:bg-stone-900/80 sm:p-5"
-          aria-label="Share recipe URL"
+        <div
+          class="grid gap-x-12 gap-y-10 py-10 sm:py-14 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:items-start"
         >
-          <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div class="space-y-1">
-              <p class="text-[0.7rem] uppercase tracking-[0.22em] text-stone-500 dark:text-stone-400">Share</p>
-              <p class="text-sm text-stone-600 dark:text-stone-300">Copy a direct link to this recipe.</p>
-            </div>
-            <button
-              type="button"
-              class="inline-flex items-center justify-center rounded-full border border-stone-300/80 bg-white px-5 py-2 text-sm font-medium text-stone-700 transition hover:border-stone-400 hover:bg-stone-100 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100 dark:hover:border-stone-600 dark:hover:bg-stone-800"
-              (click)="copyShareUrl()"
-            >
-              {{ isCopied() ? 'Copied' : 'Copy Link' }}
-            </button>
-          </div>
-          @if (copyFeedback(); as copyFeedback) {
-            <p class="mt-1 text-xs text-stone-600 dark:text-stone-300">{{ copyFeedback }}</p>
-          }
-        </section>
-
-        <div class="grid gap-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(19rem,0.8fr)] lg:items-start">
-          <app-recipe-hero-media [images]="recipe.images" [title]="recipe.title" />
-
-          <div class="space-y-8">
-            <app-recipe-brew-specs [brewSpecs]="recipe.brewSpecs" />
-            <app-recipe-metadata [author]="recipe.author" [category]="recipe.category" [tags]="recipe.tags" />
-          </div>
+          <app-recipe-ingredients class="lg:sticky lg:top-24" [ingredients]="recipe.ingredients" />
+          <app-recipe-preparation-steps [steps]="recipe.steps" />
         </div>
 
-        <div class="grid gap-8 lg:grid-cols-2">
-          <app-recipe-ingredients [ingredients]="recipe.ingredients" />
-          <app-recipe-preparation-steps [steps]="recipe.steps" />
+        @if (recipe.drink; as drink) {
+          <app-drink-cafes #cafes class="border-t border-line pt-10" [drink]="drink" />
+        }
+
+        <app-recipe-metadata
+          class="py-10"
+          [author]="recipe.author"
+          [category]="recipe.category"
+          [tags]="recipe.tags"
+        />
+        <div class="pb-12">
+          <app-report-link target="Recipe" [targetId]="recipe.id" [name]="recipe.title" />
         </div>
       }
     </div>
   `,
 })
-export class RecipePage implements OnDestroy {
+export class RecipePage {
   id = input('');
+  protected readonly cafes = viewChild('cafes', { read: ElementRef<HTMLElement> });
 
+  protected readonly i18n = inject(I18nService);
+  protected readonly t = this.i18n.t;
   protected readonly store = inject(RecipeDetailStore);
-  protected readonly formatBrewCount = formatBrewCount;
-  protected readonly copyFeedback = signal<string | null>(null);
-  protected readonly isCopied = signal(false);
-  private copyStateResetHandle: ReturnType<typeof setTimeout> | null = null;
-  protected readonly shareUrl = computed(() => {
-    const recipeId = this.store.recipe()?.id || this.id().trim();
-    if (!recipeId) {
-      return '';
-    }
-
-    const path = `/r/${encodeURIComponent(recipeId)}`;
-    if (typeof window === 'undefined' || !window.location?.origin) {
-      return path;
-    }
-
-    return `${window.location.origin}${path}`;
+  private readonly user = inject(UserFacade);
+  private readonly router = inject(Router);
+  /** The API checks this again when saving. */
+  protected readonly canEdit = computed(() => {
+    const me = this.user.profile();
+    return !!me && (this.user.isModerator() || this.store.recipe()?.ownerProfileId === me.id);
   });
+  protected readonly sharePath = computed(() =>
+    this.i18n.link(`/r/${encodeURIComponent(this.store.recipe()?.id ?? this.id())}`),
+  );
 
   constructor() {
+    // The background of our own photos, so that they have no edge.
+    tintPage(() => '#efdbe6');
     effect(() => {
       const recipeId = this.id().trim();
       if (!recipeId) {
@@ -143,7 +203,7 @@ export class RecipePage implements OnDestroy {
       }
 
       untracked(() => {
-        void this.store.load(recipeId);
+        void this.load(recipeId);
       });
     });
   }
@@ -152,50 +212,11 @@ export class RecipePage implements OnDestroy {
     await this.store.retry();
   }
 
-  ngOnDestroy(): void {
-    this.clearCopiedStateReset();
-  }
-
-  protected async copyShareUrl(): Promise<void> {
-    this.clearCopiedStateReset();
-    this.copyFeedback.set(null);
-    this.isCopied.set(false);
-
-    const url = this.shareUrl();
-    if (!url) {
-      this.copyFeedback.set('Share link is not ready yet.');
-      return;
+  private async load(recipeId: string): Promise<void> {
+    await this.store.load(recipeId);
+    const drink = firstRecipeDrinks[recipeId.toLowerCase()];
+    if (drink && this.store.notFound() && this.id().trim() === recipeId) {
+      await this.router.navigateByUrl(this.i18n.link(`/drinks/${drink}`), { replaceUrl: true });
     }
-
-    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-      try {
-        await navigator.clipboard.writeText(url);
-        this.isCopied.set(true);
-        this.scheduleCopiedStateReset();
-      } catch {
-        this.copyFeedback.set('Could not copy automatically. Please copy it from the address bar.');
-      }
-
-      return;
-    }
-
-    this.copyFeedback.set('Clipboard copy is unavailable in this browser. Please copy it from the address bar.');
-  }
-
-  private clearCopiedStateReset(): void {
-    if (this.copyStateResetHandle === null) {
-      return;
-    }
-
-    clearTimeout(this.copyStateResetHandle);
-    this.copyStateResetHandle = null;
-  }
-
-  private scheduleCopiedStateReset(): void {
-    this.clearCopiedStateReset();
-    this.copyStateResetHandle = setTimeout(() => {
-      this.isCopied.set(false);
-      this.copyStateResetHandle = null;
-    }, 2200);
   }
 }

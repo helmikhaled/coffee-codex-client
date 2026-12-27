@@ -2,6 +2,7 @@ import { computed, Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Routes } from '@angular/router';
 import { AuthFacade } from '../../core/auth/auth.facade';
+import { UserFacade } from '../../core/user/user.facade';
 import { AppHeader } from './app-header';
 
 @Component({
@@ -14,6 +15,7 @@ class HomeStubComponent {}
 const testRoutes: Routes = [
   { path: '', component: HomeStubComponent },
   { path: 'admin/recipes', component: HomeStubComponent },
+  { path: 'settings', component: HomeStubComponent },
 ];
 
 describe('AppHeader authentication', () => {
@@ -22,10 +24,15 @@ describe('AppHeader authentication', () => {
   let authFacadeStub: {
     isLoading: ReturnType<typeof signal<boolean>>;
     isAuthenticated: ReturnType<typeof signal<boolean>>;
-    canShowAdminNavigation: ReturnType<typeof computed<boolean>>;
+    user: ReturnType<typeof signal<null>>;
     canStartLogin: ReturnType<typeof computed<boolean>>;
     login: ReturnType<typeof vi.fn>;
     logout: ReturnType<typeof vi.fn>;
+  };
+  let userFacadeStub: {
+    profile: ReturnType<typeof signal<null>>;
+    isAdmin: ReturnType<typeof signal<boolean>>;
+    isModerator: ReturnType<typeof signal<boolean>>;
   };
 
   beforeEach(async () => {
@@ -35,15 +42,25 @@ describe('AppHeader authentication', () => {
     authFacadeStub = {
       isLoading,
       isAuthenticated,
-      canShowAdminNavigation: computed(() => isAuthenticated()),
+      user: signal(null),
       canStartLogin: computed(() => !isLoading() && !isAuthenticated()),
       login: vi.fn().mockResolvedValue(true),
       logout: vi.fn().mockResolvedValue(true),
     };
 
+    userFacadeStub = {
+      profile: signal(null),
+      isAdmin: signal(false),
+      isModerator: signal(false),
+    };
+
     await TestBed.configureTestingModule({
       imports: [AppHeader],
-      providers: [provideRouter(testRoutes), { provide: AuthFacade, useValue: authFacadeStub }],
+      providers: [
+        provideRouter(testRoutes),
+        { provide: AuthFacade, useValue: authFacadeStub },
+        { provide: UserFacade, useValue: userFacadeStub },
+      ],
     }).compileComponents();
   });
 
@@ -55,13 +72,13 @@ describe('AppHeader authentication', () => {
     const root = fixture.nativeElement as HTMLElement;
     expect(findAction(root, 'Sign In')).toBeTruthy();
     expect(findAction(root, 'Admin')).toBeUndefined();
-    expect(findAction(root, 'Logout')).toBeUndefined();
+    expect(findAction(root, 'Log out')).toBeUndefined();
 
     findAction(root, 'Sign In')?.click();
     expect(authFacadeStub.login).toHaveBeenCalledTimes(1);
   });
 
-  it('should show admin navigation and logout when authenticated', async () => {
+  it('should show settings and logout but not admin to a member', async () => {
     isAuthenticated.set(true);
 
     const fixture = TestBed.createComponent(AppHeader);
@@ -69,14 +86,34 @@ describe('AppHeader authentication', () => {
     await fixture.whenStable();
 
     const root = fixture.nativeElement as HTMLElement;
-    expect(findAction(root, 'Admin')).toBeTruthy();
-    expect(findAction(root, 'Logout')).toBeTruthy();
+    openAccountMenu(root);
+    fixture.detectChanges();
+    expect(findAction(root, 'Settings')).toBeTruthy();
+    expect(findAction(root, 'Admin')).toBeUndefined();
     expect(findAction(root, 'Sign In')).toBeUndefined();
 
-    findAction(root, 'Logout')?.click();
+    findAction(root, 'Log out')?.click();
     expect(authFacadeStub.logout).toHaveBeenCalledTimes(1);
   });
+
+  it('should show admin navigation to an admin', async () => {
+    isAuthenticated.set(true);
+    userFacadeStub.isAdmin.set(true);
+    userFacadeStub.isModerator.set(true);
+
+    const fixture = TestBed.createComponent(AppHeader);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    openAccountMenu(fixture.nativeElement as HTMLElement);
+    fixture.detectChanges();
+    expect(findAction(fixture.nativeElement as HTMLElement, 'Admin')).toBeTruthy();
+  });
 });
+
+function openAccountMenu(root: HTMLElement): void {
+  (root.querySelector('app-user-menu button') as HTMLButtonElement).click();
+}
 
 function findAction(root: HTMLElement, label: string): HTMLAnchorElement | HTMLButtonElement | undefined {
   return Array.from(root.querySelectorAll('a, button')).find((element) => element.textContent?.trim() === label) as

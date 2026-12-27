@@ -8,38 +8,32 @@ import {
   RecipeSummaryDto,
 } from '../../contracts/recipe-summary.dto';
 import { RecipeListApiService } from './recipe-list-api.service';
+import { publicPhotoUrl } from '../photos/photos.service';
 
 @Injectable()
 export class RecipeListStore {
   private readonly api = inject(RecipeListApiService);
 
-  private readonly initialPageSize = 12;
+  /** Two full rows on a wide screen. */
+  readonly pageSize = 8;
   private requestVersion = 0;
 
   private readonly _recipes = signal<RecipeSummaryDto[]>([]);
-  private readonly _page = signal(0);
-  private readonly _pageSize = signal(this.initialPageSize);
+  private readonly _page = signal(1);
   private readonly _totalCount = signal(0);
-  private readonly _totalPages = signal(0);
   private readonly _hasLoaded = signal(false);
   private readonly _isInitialLoading = signal(false);
-  private readonly _isLoadingMore = signal(false);
   private readonly _initialError = signal<string | null>(null);
-  private readonly _loadMoreError = signal<string | null>(null);
   private readonly _selectedCategory = signal<RecipeCategory | null>(null);
   private readonly _selectedTag = signal<string | null>(null);
   private readonly _searchTerm = signal<string | null>(null);
 
   readonly recipes = this._recipes.asReadonly();
   readonly page = this._page.asReadonly();
-  readonly pageSize = this._pageSize.asReadonly();
   readonly totalCount = this._totalCount.asReadonly();
-  readonly totalPages = this._totalPages.asReadonly();
   readonly hasLoaded = this._hasLoaded.asReadonly();
   readonly isInitialLoading = this._isInitialLoading.asReadonly();
-  readonly isLoadingMore = this._isLoadingMore.asReadonly();
   readonly initialError = this._initialError.asReadonly();
-  readonly loadMoreError = this._loadMoreError.asReadonly();
   readonly selectedCategory = this._selectedCategory.asReadonly();
   readonly selectedTag = this._selectedTag.asReadonly();
   readonly searchTerm = this._searchTerm.asReadonly();
@@ -54,27 +48,6 @@ export class RecipeListStore {
   );
   readonly hasActiveFilters = computed(() => !!this._selectedCategory() || !!this._selectedTag());
   readonly hasActiveSearch = computed(() => !!this._searchTerm());
-  readonly hasMore = computed(() => {
-    if (!this._hasLoaded()) {
-      return false;
-    }
-
-    const currentPage = this.normalizeNumber(this._page(), 0);
-    const totalPages = this.normalizeNumber(this._totalPages(), 0);
-    const pageSize = this.normalizeNumber(this._pageSize(), this.initialPageSize);
-    const totalCount = this.normalizeNumber(this._totalCount(), this._recipes().length);
-
-    if (totalPages > 0 && currentPage < totalPages) {
-      return true;
-    }
-
-    if (currentPage > 0 && totalCount > currentPage * pageSize) {
-      return true;
-    }
-
-    return false;
-  });
-
   async loadInitial(force = false): Promise<void> {
     if (this._isInitialLoading() && !force) {
       return;
@@ -83,17 +56,28 @@ export class RecipeListStore {
     const requestVersion = ++this.requestVersion;
     this._isInitialLoading.set(true);
     this._initialError.set(null);
-    this._loadMoreError.set(null);
 
     try {
       const response = await firstValueFrom(
-        this.api.getFirstPage(this._pageSize(), this.activeQuery()),
+        this.api.getRecipes({
+          page: this._page(),
+          pageSize: this.pageSize,
+          ...this.activeQuery(),
+        }),
       );
       if (requestVersion !== this.requestVersion) {
         return;
       }
 
-      this.applyResponse(response, false);
+      const lastPage = Math.ceil(response.totalCount / this.pageSize);
+      if (lastPage && this._page() > lastPage) {
+        // An older link to a page that is no longer there.
+        this._page.set(lastPage);
+        await this.loadInitial(true);
+        return;
+      }
+
+      this.applyResponse(response);
     } catch {
       if (requestVersion !== this.requestVersion) {
         return;
@@ -108,41 +92,8 @@ export class RecipeListStore {
     }
   }
 
-  async loadNextPage(): Promise<void> {
-    if (this._isInitialLoading() || this._isLoadingMore() || !this.hasMore()) {
-      return;
-    }
-
-    this._isLoadingMore.set(true);
-    this._loadMoreError.set(null);
-    const requestVersion = this.requestVersion;
-
-    try {
-      const response = await firstValueFrom(
-        this.api.getNextPage(this._page(), this._pageSize(), this.activeQuery()),
-      );
-      if (requestVersion !== this.requestVersion) {
-        return;
-      }
-
-      this.applyResponse(response, true);
-    } catch {
-      if (requestVersion !== this.requestVersion) {
-        return;
-      }
-
-      this._loadMoreError.set('Unable to load more recipes.');
-    } finally {
-      this._isLoadingMore.set(false);
-    }
-  }
-
   async retryInitial(): Promise<void> {
     await this.loadInitial();
-  }
-
-  async retryLoadMore(): Promise<void> {
-    await this.loadNextPage();
   }
 
   async applyCategoryFilter(category: RecipeCategory | null): Promise<void> {
@@ -185,58 +136,48 @@ export class RecipeListStore {
     await this.reloadForFilterChange();
   }
 
-  async syncFilters(category: RecipeCategory | null, tag: string | null): Promise<void> {
-    await this.syncQuery(category, tag, this._searchTerm());
-  }
-
   async syncQuery(
     category: RecipeCategory | null,
     tag: string | null,
     searchTerm: string | null,
+    page = 1,
   ): Promise<void> {
     const didUpdateFilters = this.setFilters(category, this.normalizeTag(tag));
     const didUpdateSearch = this.setSearchTerm(this.normalizeSearch(searchTerm));
+    const didUpdatePage = this._page() !== page;
+    const isStarted = this._hasLoaded() || this._isInitialLoading();
 
-    if (!didUpdateFilters && !didUpdateSearch) {
-      return;
+    if (isStarted && (didUpdateFilters || didUpdateSearch)) {
+      await this.reloadForFilterChange(page);
+    } else if (didUpdatePage) {
+      this._page.set(page);
+      if (isStarted) {
+        // The recipes of the page before stay until the new ones are here.
+        await this.loadInitial(true);
+      }
     }
-
-    if (!this._hasLoaded() && !this._isInitialLoading()) {
-      return;
-    }
-
-    await this.reloadForFilterChange();
   }
 
-  private applyResponse(response: PagedResponseDto<RecipeSummaryDto>, append: boolean): void {
+  private applyResponse(response: PagedResponseDto<RecipeSummaryDto>): void {
     const normalizedItems = Array.isArray(response.items)
       ? response.items.map((item) => this.normalizeRecipe(item))
       : [];
-    const page = this.normalizeNumber(response.page, 1);
-    const pageSize = this.normalizeNumber(response.pageSize, this._pageSize());
-    const totalCount = this.normalizeNumber(response.totalCount, normalizedItems.length);
-    const totalPages = this.normalizeNumber(response.totalPages, 1);
 
-    this._recipes.set(append ? [...this._recipes(), ...normalizedItems] : normalizedItems);
-    this._page.set(page);
-    this._pageSize.set(pageSize);
-    this._totalCount.set(totalCount);
-    this._totalPages.set(totalPages);
+    this._recipes.set(normalizedItems);
+    this._totalCount.set(this.normalizeNumber(response.totalCount, normalizedItems.length));
     this._hasLoaded.set(true);
   }
 
-  private async reloadForFilterChange(): Promise<void> {
+  private async reloadForFilterChange(page = 1): Promise<void> {
     this.resetListingStateForNewQuery();
+    this._page.set(page);
     await this.loadInitial(true);
   }
 
   private resetListingStateForNewQuery(): void {
     this._recipes.set([]);
-    this._page.set(0);
     this._totalCount.set(0);
-    this._totalPages.set(0);
     this._hasLoaded.set(false);
-    this._loadMoreError.set(null);
   }
 
   private setFilters(category: RecipeCategory | null, tag: string | null): boolean {
@@ -303,10 +244,15 @@ export class RecipeListStore {
       slug: recipe.slug?.trim() || id,
       title,
       category: this.normalizeCategory(recipe.category),
-      thumbnailUrl: recipe.thumbnailUrl?.trim() || '',
+      thumbnailUrl: publicPhotoUrl(recipe.thumbnailUrl?.trim() || ''),
       brewCount: Number.isFinite(recipe.brewCount) ? recipe.brewCount : 0,
       authorName: recipe.authorName?.trim() || 'Coffee Codex',
       difficulty: this.normalizeDifficulty(recipe.difficulty),
+      timeInMinutes: recipe.timeInMinutes ?? null,
+      drink: recipe.drink ?? null,
+      drinks: recipe.drinks ?? [],
+      rating: recipe.rating ?? null,
+      raters: recipe.raters ?? 0,
     };
   }
 

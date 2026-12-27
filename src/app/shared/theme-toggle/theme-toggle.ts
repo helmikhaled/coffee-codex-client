@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { I18nService } from '../../core/i18n/i18n.service';
 import { ThemeService } from '../../core/theme/theme.service';
 
 @Component({
@@ -8,7 +9,7 @@ import { ThemeService } from '../../core/theme/theme.service';
     <button
       type="button"
       [attr.aria-label]="ariaLabel()"
-      class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-stone-300/80 text-stone-700 transition-colors hover:bg-stone-100 dark:border-stone-700 dark:text-stone-200 dark:hover:bg-stone-800"
+      class="inline-flex h-11 w-11 items-center justify-center rounded-full transition-colors hover:bg-ink/10"
       (click)="toggleTheme()"
     >
       @if (isDark()) {
@@ -33,9 +34,10 @@ import { ThemeService } from '../../core/theme/theme.service';
 })
 export class ThemeToggle {
   private readonly themeService = inject(ThemeService);
+  private readonly t = inject(I18nService).t;
 
   readonly isDark = this.themeService.isDark;
-  readonly ariaLabel = computed(() => (this.isDark() ? 'Switch to light mode' : 'Switch to dark mode'));
+  readonly ariaLabel = computed(() => (this.isDark() ? this.t().nav.lightMode : this.t().nav.darkMode));
 
   toggleTheme(): void {
     this.themeService.toggleTheme();

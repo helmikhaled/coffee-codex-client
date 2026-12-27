@@ -45,20 +45,6 @@ describe('RecipeListApiService', () => {
     expect(responseBody?.items[0].title).toBe('Dirty Matcha');
   });
 
-  it('should request the next page relative to the current page', () => {
-    service.getNextPage(1, 12).subscribe();
-
-    const request = httpController.expectOne(
-      (req) =>
-        req.method === 'GET' &&
-        req.url === recipesEndpoint &&
-        req.params.get('page') === '2' &&
-        req.params.get('pageSize') === '12',
-    );
-
-    request.flush(createPagedResponse(2, 2, [createRecipeSummary('orange-americano', 'Orange Americano')]));
-  });
-
   it('should include category, tag, and search query params when provided', () => {
     service.getFirstPage(12, { category: 'Modern', tag: 'matcha', search: 'latte' }).subscribe();
 
@@ -120,6 +106,11 @@ function createRecipeSummary(id: string, title: string): RecipeSummaryDto {
     brewCount: 1200,
     authorName: 'Coffee Codex',
     difficulty: 'Beginner',
+    timeInMinutes: null,
+    drink: null,
+    drinks: [],
+    rating: null,
+    raters: 0,
   };
 }
 

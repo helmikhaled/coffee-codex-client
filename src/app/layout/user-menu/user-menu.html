@@ -1,0 +1,139 @@
+<ng-template #avatar let-size="size">
+  <span
+    class="inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-ink/5 font-semibold text-ink"
+    [class]="size"
+    aria-hidden="true"
+  >
+    @if (photoUrl(); as url) {
+      <img
+        [src]="url"
+        alt=""
+        referrerpolicy="no-referrer"
+        class="h-full w-full object-cover"
+        (error)="photoFailed()"
+      />
+    } @else {
+      {{ initials() }}
+    }
+  </span>
+</ng-template>
+
+<button
+  #trigger
+  type="button"
+  class="inline-flex h-11 min-w-11 items-center justify-center gap-2 rounded-full border border-line p-1 text-sm font-medium transition-colors hover:bg-ink/10 aria-expanded:bg-ink/10 sm:pr-3"
+  aria-controls="user-menu-panel"
+  [attr.aria-label]="t().account.menuFor(name())"
+  [attr.aria-expanded]="isOpen()"
+  (click)="toggle()"
+>
+  <ng-container
+    [ngTemplateOutlet]="avatar"
+    [ngTemplateOutletContext]="{ size: 'h-8 w-8 text-xs' }"
+  />
+  <span class="hidden max-w-32 truncate sm:block">{{ name() }}</span>
+  <svg
+    viewBox="0 0 24 24"
+    class="hidden h-4 w-4 transition-transform sm:block"
+    [class.rotate-180]="isOpen()"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2"
+    aria-hidden="true"
+  >
+    <polyline points="6 9 12 15 18 9"></polyline>
+  </svg>
+</button>
+
+@if (isOpen()) {
+  <div
+    id="user-menu-panel"
+    class="absolute right-0 top-full z-50 mt-2 w-72 max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-line bg-page shadow-lg"
+  >
+    <div class="flex items-center gap-3 border-b border-line p-4">
+      <ng-container
+        [ngTemplateOutlet]="avatar"
+        [ngTemplateOutletContext]="{ size: 'h-11 w-11 text-sm' }"
+      />
+      <div class="min-w-0">
+        <p class="truncate text-sm font-semibold text-ink">{{ name() }}</p>
+        @if (detail(); as text) {
+          <p class="truncate text-xs text-soft">{{ text }}</p>
+        }
+      </div>
+    </div>
+
+    <div class="p-2">
+      <a [routerLink]="i18n.link('/my-recipes')" [class]="itemClass" (click)="close()">
+        <svg
+          viewBox="0 0 24 24"
+          [class]="iconClass"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.75"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M6 4h12v16H6z" />
+          <path d="M9.5 9h5M9.5 12.5h5M9.5 16h3" />
+        </svg>
+        {{ t().account.recipes }}
+      </a>
+      <a [routerLink]="i18n.link('/settings')" [class]="itemClass" (click)="close()">
+        <svg
+          viewBox="0 0 24 24"
+          [class]="iconClass"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.75"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M4 7h9M17 7h3M4 17h3M11 17h9" />
+          <circle cx="15" cy="7" r="2" />
+          <circle cx="9" cy="17" r="2" />
+        </svg>
+        {{ t().account.settings }}
+      </a>
+      @if (isModerator()) {
+        <a routerLink="/admin" [class]="itemClass" (click)="close()">
+          <svg
+            viewBox="0 0 24 24"
+            [class]="iconClass"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.75"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z" />
+            <path d="M9 12l2 2 4-4" />
+          </svg>
+          {{ t().account.admin }}
+        </a>
+      }
+    </div>
+
+    <div class="border-t border-line p-2">
+      <button type="button" [class]="itemClass" (click)="signOut()">
+        <svg
+          viewBox="0 0 24 24"
+          [class]="iconClass"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.75"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" />
+          <path d="M4 12h11M11 8l4 4-4 4" />
+        </svg>
+        {{ t().account.logOut }}
+      </button>
+    </div>
+  </div>
+}

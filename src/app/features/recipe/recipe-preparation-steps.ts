@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
+import { I18nService } from '../../core/i18n/i18n.service';
 import { StepDto } from '../../contracts/recipe-detail.dto';
 
 @Component({
@@ -10,25 +11,24 @@ import { StepDto } from '../../contracts/recipe-detail.dto';
   template: `
     <section class="space-y-4" aria-labelledby="recipe-steps-heading">
       <div class="space-y-1">
-        <p class="text-[0.7rem] uppercase tracking-[0.22em] text-stone-500 dark:text-stone-400">Preparation</p>
-        <h2 id="recipe-steps-heading" class="font-serif text-2xl text-stone-900 dark:text-stone-50 sm:text-3xl">Steps</h2>
+        <h2 id="recipe-steps-heading" class="section-title">{{ t().recipe.steps }}</h2>
       </div>
 
       @if (steps().length === 0) {
-        <p class="rounded-2xl border border-dashed border-stone-300/90 bg-stone-100/70 px-4 py-4 text-sm text-stone-600 dark:border-stone-700 dark:bg-stone-900/60 dark:text-stone-300">
-          Preparation steps are not available for this recipe yet.
+        <p class="text-soft">
+          {{ t().recipe.noSteps }}
         </p>
       } @else {
-        <ol class="space-y-3">
+        <ol class="space-y-7">
           @for (step of steps(); track step.order + '-' + $index) {
-            <li class="rounded-2xl border border-stone-200/80 bg-white/90 px-4 py-4 dark:border-stone-800 dark:bg-stone-900/85 sm:px-5">
-              <div class="flex items-start gap-3 sm:gap-4">
+            <li>
+              <div class="flex items-start gap-5">
                 <span
-                  class="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-amber-100 text-xs font-semibold text-amber-900 dark:bg-amber-300/15 dark:text-amber-100"
+                  class="w-9 shrink-0 text-right text-[2.5rem] font-medium leading-[0.85] tracking-tight tabular-nums text-ink"
                 >
                   {{ step.order }}
                 </span>
-                <p class="text-sm leading-7 text-stone-700 dark:text-stone-200 sm:text-base">{{ step.instruction }}</p>
+                <p class="max-w-xl text-lg leading-relaxed">{{ step.instruction }}</p>
               </div>
             </li>
           }
@@ -38,5 +38,7 @@ import { StepDto } from '../../contracts/recipe-detail.dto';
   `,
 })
 export class RecipePreparationSteps {
+  protected readonly t = inject(I18nService).t;
+
   steps = input<StepDto[]>([]);
 }

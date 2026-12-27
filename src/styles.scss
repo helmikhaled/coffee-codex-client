@@ -1,28 +1,193 @@
-@use '@angular/material' as mat;
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
+@layer base {
+  :root {
+    --ink: 32 19 14;
+    /* Each drink gives the page its colour. Dark pages only get a hint of it. */
+    --tint: #ffffff;
+    --page: var(--tint);
+  }
+  .dark {
+    --ink: 246 238 231;
+    --page: color-mix(in oklab, var(--tint) 9%, #0f0a08);
+  }
+  /* Keeps the page clear of the notch when the phone is turned sideways. */
+  body {
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+  }
+}
+
+@layer components {
+  /* The dark counter of the footer. It turns the colours of the text around. */
+  .counter {
+    --ink: 246 238 231;
+    --page: #20130e;
+    background: var(--page);
+  }
+  .dark .counter {
+    --page: #2b1a12;
+  }
+  .page-title {
+    @apply text-4xl font-medium leading-[1.05] tracking-[-0.035em] text-ink sm:text-5xl;
+  }
+  .section-title {
+    @apply text-2xl font-medium tracking-[-0.03em] text-ink sm:text-3xl;
+  }
+  .text-link {
+    @apply inline-flex min-h-11 shrink-0 items-center font-semibold text-ink underline underline-offset-4;
+  }
+  /* From one edge of the screen to the other, inside a page with side gutters. */
+  .bleed {
+    margin-inline: calc(50% - 50vw);
+  }
+  /* The whole photo in its own shape, never cut. Most are tall, so the page keeps that room while it loads. */
+  .photo {
+    @apply h-auto w-full rounded-2xl;
+    aspect-ratio: auto 2 / 3;
+  }
+  /* Bright photos do not glare on a dark page. */
+  .photo,
+  .photo-card,
+  .photo-melt {
+    .dark & {
+      filter: brightness(0.86);
+    }
+  }
+  /* The photo has no edge on the side of the text. */
+  .photo-melt {
+    mask-image: linear-gradient(to bottom, transparent, #000 14%, #000 84%, transparent);
+  }
+  @media (min-width: 640px) {
+    .photo-melt {
+      @apply rounded-2xl;
+      mask-image: none;
+    }
+  }
+  @media (min-width: 1024px) {
+    .photo-melt {
+      @apply rounded-none;
+      mask-image: linear-gradient(to right, transparent, #000 28%);
+    }
+  }
+  .question {
+    @apply text-[clamp(2.5rem,11.4vw,4.875rem)] font-medium leading-[1.02] tracking-[-0.035em] [text-wrap:balance];
+  }
+  .heading {
+    @apply text-[clamp(2rem,6vw,3.125rem)] font-medium leading-[1.03] tracking-[-0.035em] [text-wrap:balance];
+  }
+  /* A word in a sentence with a native list over it. */
+  .pick {
+    @apply relative inline-block whitespace-nowrap underline focus-within:outline focus-within:outline-[3px] focus-within:outline-offset-4 focus-within:outline-ink;
+    text-decoration-thickness: 0.045em;
+    text-underline-offset: 0.13em;
+    select {
+      @apply absolute inset-0 h-full w-full cursor-pointer text-lg opacity-0;
+    }
+    /* Browsers that can style the list. Phones without it show their own, which is easy to use with a thumb. */
+    @supports (appearance: base-select) {
+      select,
+      ::picker(select) {
+        appearance: base-select;
+      }
+      ::picker(select) {
+        @apply mt-2 rounded-2xl border border-line bg-page p-2 text-ink opacity-100;
+        max-height: min(26rem, 60vh);
+        min-width: min(17rem, 90vw);
+        box-shadow: 0 1rem 3rem rgb(32 19 14 / 0.18);
+        scrollbar-width: thin;
+        scrollbar-color: rgb(var(--ink) / 0.35) transparent;
+      }
+      optgroup {
+        @apply pb-1 pt-3 text-sm font-semibold tracking-normal text-soft;
+      }
+      option {
+        @apply flex min-h-11 items-center rounded-xl px-3 text-lg font-medium tracking-tight text-ink;
+        &:hover,
+        &:focus-visible {
+          @apply bg-ink/10 outline-none;
+        }
+        &:checked {
+          @apply bg-ink text-page;
+        }
+        &::checkmark {
+          display: none;
+        }
+      }
+    }
+  }
+  .row {
+    @apply grid min-h-[4.25rem] items-center gap-x-3 border-t border-line py-2.5;
+  }
+  .answer {
+    @apply inline-flex min-h-11 items-center rounded-full border-[1.5px] border-ink px-4 text-left hover:bg-ink hover:text-page disabled:opacity-60 aria-pressed:bg-ink aria-pressed:text-page;
+  }
+  .segment {
+    @apply -mb-px min-h-12 border-b-[3px] border-transparent text-center text-lg font-semibold text-soft aria-pressed:border-ink aria-pressed:text-ink;
+  }
+  /* One of the three cups that make a score. */
+  .small-cup {
+    @apply relative block h-[1.1rem] w-3.5 overflow-hidden rounded-b border-[1.6px] border-t-0 border-ink;
+    &::after {
+      content: '';
+      @apply absolute inset-0 translate-y-full bg-[#8a4b22] transition-transform duration-700 dark:bg-[#c98a54] motion-reduce:transition-none;
+    }
+    &.is-full::after {
+      transform: translateY(22%);
+    }
+  }
+  .btn-primary {
+    @apply inline-flex min-h-11 items-center justify-center rounded-full border-[1.5px] border-ink bg-ink px-5 py-2 font-semibold text-page disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  .btn-outline {
+    @apply inline-flex min-h-11 items-center justify-center rounded-full border-[1.5px] border-ink px-5 py-2 font-semibold hover:bg-ink hover:text-page disabled:opacity-60;
+  }
+  .field-label {
+    @apply font-semibold text-ink;
+  }
+  /* A line to write on. */
+  .field {
+    @apply mt-1 h-12 w-full rounded-none border-b-[1.5px] border-ink bg-transparent text-xl font-normal text-ink placeholder:text-soft aria-[invalid=true]:border-b-[3px] aria-[invalid=true]:border-rose-700 dark:aria-[invalid=true]:border-rose-300;
+    option {
+      @apply bg-white text-stone-950 dark:bg-stone-900 dark:text-stone-50;
+    }
+  }
+  /* What someone chose, with a way to change it. */
+  .chosen {
+    @apply mt-1 flex min-h-12 items-center justify-between gap-3 border-b border-line text-xl;
+  }
+  .chip {
+    @apply min-h-11 rounded-full border-[1.5px] border-ink/40 px-4 hover:border-ink disabled:opacity-60 aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-page;
+  }
+  /* One of a few big answers, under each other. */
+  .choice {
+    @apply block w-full border-t border-line py-5 text-left hover:border-ink disabled:opacity-60 [&>:first-child]:text-3xl [&>:first-child]:font-medium [&>:first-child]:leading-tight [&>:first-child]:tracking-[-0.035em] [&:hover>:first-child]:underline [&:hover>:first-child]:decoration-2 [&:hover>:first-child]:underline-offset-4;
+  }
+  .score {
+    @apply shrink-0 text-[2rem] font-medium leading-none tracking-tight tabular-nums;
+  }
+  .problem {
+    @apply mt-3 text-rose-700 dark:text-rose-300;
+  }
+}
+
 html {
   height: 100%;
-  @include mat.theme(
-    (
-      color: (
-        primary: mat.$azure-palette,
-        tertiary: mat.$blue-palette,
-      ),
-      typography: Roboto,
-      density: 0,
-    )
-  );
 }
 
 body {
-  color-scheme: light dark;
-  background-color: var(--mat-sys-surface);
-  color: var(--mat-sys-on-surface);
-  font: var(--mat-sys-body-medium);
+  background-color: var(--page);
+  color: rgb(var(--ink));
+  font:
+    400 1.0625rem / 1.45 'Albert Sans',
+    system-ui,
+    sans-serif;
   margin: 0;
   height: 100%;
+}
+
+:focus-visible {
+  @apply outline outline-[3px] outline-offset-2 outline-ink;
 }

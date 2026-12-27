@@ -1,0 +1,147 @@
+<div class="pb-10 pt-2 sm:pt-4">
+  <h1 class="page-title">
+    {{ t().search.title }}
+  </h1>
+
+  <form
+    class="mt-5 grid items-end gap-x-8 gap-y-5 sm:grid-cols-[2fr_1fr]"
+    (submit)="$event.preventDefault(); search(queryField.value, areaField.value)"
+  >
+    <div class="flex items-end gap-3">
+      <label class="field-label min-w-0 flex-1">
+        {{ t().search.label }}
+        <input
+          #queryField
+          type="search"
+          name="q"
+          enterkeyhint="search"
+          maxlength="80"
+          [value]="query()"
+          class="field"
+        />
+      </label>
+      <button type="submit" class="btn-primary">
+        {{ t().search.submit }}
+      </button>
+    </div>
+    <label class="field-label">
+      {{ t().search.area }}
+      <select
+        #areaField
+        name="area"
+        class="field"
+        (change)="search(queryField.value, areaField.value)"
+      >
+        <option value="" [selected]="!areaSlug()">{{ t().search.anyArea }}</option>
+        @if (areas.hasValue()) {
+          @for (option of areas.value(); track option.slug) {
+            <option [value]="option.slug" [selected]="option.slug === areaSlug()">
+              {{ option.name }}
+            </option>
+          }
+        }
+      </select>
+    </label>
+  </form>
+
+  <p class="sr-only" role="status">{{ results.isLoading() ? t().search.loading : '' }}</p>
+
+  @if (results.error()) {
+    <div role="alert" class="mt-6 sm:mt-8 border-t border-line py-6">
+      <p class="text-ink">{{ t().search.failed }}</p>
+      <button type="button" class="btn-outline mt-3" (click)="results.reload()">
+        {{ t().search.retry }}
+      </button>
+    </div>
+  } @else if (results.hasValue()) {
+    @let found = results.value();
+    @if (found.recipes.length) {
+      <section class="mt-6 sm:mt-8" aria-labelledby="found-recipes">
+        <h2 id="found-recipes" class="section-title">{{ t().search.recipes }}</h2>
+        <ul class="mt-2 flex flex-wrap gap-2">
+          @for (recipe of found.recipes; track recipe.id) {
+            <li>
+              <a [routerLink]="i18n.link('/r/' + recipe.id)" class="answer">{{ recipe.title }}</a>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+
+    @if (found.drinks.length) {
+      <section class="mt-6 sm:mt-8" aria-labelledby="found-drinks">
+        <h2 id="found-drinks" class="section-title">{{ t().search.drinks }}</h2>
+        <ul class="mt-2 flex flex-wrap gap-2">
+          @for (drink of found.drinks; track drink.id) {
+            <li>
+              <a [routerLink]="i18n.link('/drinks/' + drink.slug)" class="answer font-semibold">{{
+                drink.name
+              }}</a>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+
+    <section class="mt-6 sm:mt-8" aria-labelledby="found-places">
+      <h2 id="found-places" class="section-title">{{ t().search.places }}</h2>
+      <p class="mt-1 text-soft">
+        {{
+          found.places.length
+            ? t().search.placeCount(found.places.length, found.placeTotal)
+            : t().search.noPlaces
+        }}
+      </p>
+      <ul class="mt-3 grid gap-x-10 md:grid-cols-2">
+        @for (place of found.places; track place.id) {
+          <li class="flex items-start justify-between gap-4 border-t border-line pb-1 pt-4">
+            <div class="min-w-0 [overflow-wrap:anywhere]">
+              <p class="text-2xl font-medium leading-tight tracking-[-0.03em]">{{ place.name }}</p>
+              @if (place.aliases.length) {
+                <p class="text-ink">{{ place.aliases.join(', ') }}</p>
+              }
+              <p class="text-soft">
+                {{ t().search.kind[place.kind] }} · {{ place.area
+                }}{{ place.address ? ' · ' + place.address : '' }}
+              </p>
+              @for (price of place.prices; track price.drink) {
+                <p class="text-ink">
+                  {{ t().search.usualPrice(price.drink, i18n.priceRange(price.low, price.high)) }}
+                </p>
+              }
+              <div class="flex flex-wrap gap-x-5 font-semibold">
+                <a
+                  [href]="googleMapsUrl(place)"
+                  target="_blank"
+                  rel="noreferrer"
+                  class="flex min-h-11 items-center underline"
+                  >{{ t().search.googleMaps }}<span class="sr-only">: {{ place.name }}</span></a
+                >
+                <a
+                  [routerLink]="i18n.link('/log')"
+                  [queryParams]="{ place: place.id }"
+                  class="flex min-h-11 items-center underline"
+                  >{{ t().nav.log }}<span class="sr-only">: {{ place.name }}</span></a
+                >
+                <app-report-link
+                  class="contents"
+                  target="Place"
+                  [targetId]="place.id"
+                  [name]="place.name"
+                />
+              </div>
+            </div>
+          </li>
+        }
+      </ul>
+      <a
+        [routerLink]="i18n.link('/add-place')"
+        [queryParams]="{ name: query() || null }"
+        class="text-link mt-3"
+        >{{ t().log.addPlace }}</a
+      >
+    </section>
+  } @else {
+    <p class="mt-6 sm:mt-8 text-soft">{{ t().search.loading }}</p>
+  }
+</div>
