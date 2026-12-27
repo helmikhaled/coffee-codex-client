@@ -287,6 +287,7 @@ export const ms: Messages = {
     intro:
       'Anda boleh terus mencatat di sana. Tempat ini dipaparkan kepada semua selepas 2 ahli lain mencatat di sana.',
     introModerator: 'Tempat ini terus dipaparkan kepada semua, kerana anda moderator.',
+    onlyHere: 'Buat masa ini, hanya tempat di Lembah Klang.',
     link: 'Pautan Google (pilihan)',
     linkHelp:
       'Di Google Maps, buka tempat itu, ketik Kongsi dan salin pautan. Pautan daripada Google Search juga boleh digunakan, tetapi tanpa alamat.',
@@ -294,11 +295,14 @@ export const ms: Messages = {
     linkReading: 'Membaca pautan…',
     linkFilled: 'Sudah diisi di bawah. Semak, kemudian tambah tempat.',
     linkFilledNoArea: 'Nama sudah diisi di bawah. Pilih kawasan, kemudian tambah tempat.',
+    linkOutside:
+      'Tempat itu di luar Lembah Klang. Buat masa ini kami hanya menyenaraikan tempat di Lembah Klang.',
     linkFailed: 'Kami tidak dapat membaca tempat daripada pautan itu. Isi butiran di bawah.',
     name: 'Nama',
     kind: 'Jenis',
     chooseArea: 'Pilih kawasan',
     address: 'Alamat (pilihan)',
+    addressHelp: 'Dengan nama jalan, orang boleh mencari tempat ini berdekatan mereka.',
     position: 'Saya berada di sana: guna lokasi saya',
     positionHelp: 'Pilihan. Lokasi ini disimpan sebagai kedudukan tempat dan boleh dilihat umum.',
     positionFinding: 'Mencari lokasi anda…',
@@ -311,7 +315,8 @@ export const ms: Messages = {
       'Ketik untuk mencatat di sana. Jika ini cawangan lain, isi nama jalannya, atau guna lokasi anda semasa berada di sana.',
     save: 'Tambah tempat',
     limit: 'Anda sudah menambah 10 tempat hari ini, iaitu had harian. Sila kembali esok.',
-    invalid: 'Semak nama dan kawasan. Tempat mesti berada di Lembah Klang.',
+    invalid:
+      'Semak nama, kawasan dan alamat. Buat masa ini kami hanya menyenaraikan tempat di Lembah Klang.',
     failed: 'Tempat tidak ditambah. Sila cuba lagi.',
   },
   drink: {

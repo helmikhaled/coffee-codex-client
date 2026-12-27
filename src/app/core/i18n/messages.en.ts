@@ -284,6 +284,7 @@ export const en = {
     intro:
       'You can log cups there right away. It shows to everyone once 2 other members log a cup there.',
     introModerator: 'It shows to everyone at once, because you are a moderator.',
+    onlyHere: 'Only places in Klang Valley for now.',
     link: 'Google link (optional)',
     linkHelp:
       'In Google Maps, open the place, tap Share and copy the link. Links from Google Search work too, but without the address.',
@@ -291,11 +292,13 @@ export const en = {
     linkReading: 'Reading the link…',
     linkFilled: 'Filled in below. Check it, then add the place.',
     linkFilledNoArea: 'Name filled in below. Choose the area, then add the place.',
+    linkOutside: 'That place is outside Klang Valley. We only list places in Klang Valley for now.',
     linkFailed: 'We could not read a place from that link. Fill in the details below instead.',
     name: 'Name',
     kind: 'Type',
     chooseArea: 'Choose an area',
     address: 'Address (optional)',
+    addressHelp: 'With the street in it, people can find the place near them.',
     position: 'I am there now: use my location',
     positionHelp: 'Optional. It is saved as the position of the place and is public.',
     positionFinding: 'Finding your location…',
@@ -308,7 +311,7 @@ export const en = {
       'Tap it to log a cup there. If yours is another branch, fill in its street, or use your location while you are there.',
     save: 'Add place',
     limit: 'You have added 10 places today, which is the daily limit. Come back tomorrow.',
-    invalid: 'Check the name and area. The place must be in Klang Valley.',
+    invalid: 'Check the name, area and address. We only list places in Klang Valley for now.',
     failed: 'The place was not added. Please try again.',
   },
   drink: {

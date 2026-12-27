@@ -152,6 +152,8 @@ export interface PlaceFromLinkDto {
   kind: PlaceKind;
   areaSlug: string | null;
   address: string | null;
+  /** It is not in Klang Valley, so it cannot be added. */
+  isOutside: boolean;
 }
 
 /** Either the added place, or places it may be a copy of. */

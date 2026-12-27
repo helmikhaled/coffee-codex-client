@@ -2,6 +2,7 @@
   <h1 class="page-title">{{ t().addPlace.title }}</h1>
   <p class="mt-2 text-soft">
     {{ user.isModerator() ? t().addPlace.introModerator : t().addPlace.intro }}
+    {{ t().addPlace.onlyHere }}
   </p>
 
   <form
@@ -35,6 +36,8 @@
     </p>
     @if (linkState() === 'failed') {
       <p role="alert" class="problem">{{ t().addPlace.linkFailed }}</p>
+    } @else if (linkState() === 'outside') {
+      <p role="alert" class="problem">{{ t().addPlace.linkOutside }}</p>
     }
   </form>
 
@@ -79,10 +82,20 @@
         }
       </select>
     </label>
-    <label class="field-label">
-      {{ t().addPlace.address }}
-      <input #addressField type="text" maxlength="500" autocomplete="off" class="field" />
-    </label>
+    <div>
+      <label class="field-label">
+        {{ t().addPlace.address }}
+        <input
+          #addressField
+          type="text"
+          maxlength="500"
+          autocomplete="off"
+          aria-describedby="address-help"
+          class="field"
+        />
+      </label>
+      <p id="address-help" class="mt-1 text-soft">{{ t().addPlace.addressHelp }}</p>
+    </div>
 
     <div>
       @if (position()) {

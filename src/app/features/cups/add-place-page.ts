@@ -32,7 +32,7 @@ export class AddPlacePage {
   private readonly kindField = viewChild.required<ElementRef<HTMLSelectElement>>('kindField');
   private readonly areaField = viewChild.required<ElementRef<HTMLSelectElement>>('areaField');
   private readonly addressField = viewChild.required<ElementRef<HTMLInputElement>>('addressField');
-  protected readonly linkState = signal<'none' | 'reading' | 'read' | 'failed'>('none');
+  protected readonly linkState = signal<'none' | 'reading' | 'read' | 'outside' | 'failed'>('none');
   /** Undefined until a link was read, then the area it gave, if any. */
   protected readonly linkArea = signal<string | null | undefined>(undefined);
 
@@ -71,6 +71,11 @@ export class AddPlacePage {
     this.linkState.set('reading');
     try {
       const place = await firstValueFrom(this.cupsApi.readPlaceLink(link));
+      if (place.isOutside) {
+        this.linkState.set('outside');
+        return;
+      }
+
       this.nameField().nativeElement.value = place.name;
       this.kindField().nativeElement.value = place.kind;
       this.linkArea.set(place.areaSlug);
