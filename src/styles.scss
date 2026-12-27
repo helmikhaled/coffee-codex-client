@@ -51,26 +51,14 @@
   /* Bright photos do not glare on a dark page. */
   .photo,
   .photo-card,
-  .photo-melt {
+  .photo-slide {
     .dark & {
       filter: brightness(0.86);
     }
   }
-  /* The photo has no edge on the side of the text. */
-  .photo-melt {
-    mask-image: linear-gradient(to bottom, transparent, #000 14%, #000 84%, transparent);
-  }
-  @media (min-width: 640px) {
-    .photo-melt {
-      @apply rounded-2xl;
-      mask-image: none;
-    }
-  }
-  @media (min-width: 1024px) {
-    .photo-melt {
-      @apply rounded-none;
-      mask-image: linear-gradient(to right, transparent, #000 28%);
-    }
+  /* The whole photo in its own shape, centred in a frame that stays the same from one photo to the next. */
+  .photo-slide {
+    @apply max-h-full max-w-full rounded-2xl;
   }
   .question {
     @apply text-[clamp(2.5rem,11.4vw,4.875rem)] font-medium leading-[1.02] tracking-[-0.035em] [text-wrap:balance];
