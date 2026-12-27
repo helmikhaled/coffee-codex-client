@@ -28,78 +28,69 @@ import { ImageDto } from '../../contracts/recipe-detail.dto';
         (touchend)="onTouchEnd($event)"
         (touchcancel)="onTouchCancel()"
       >
-        <div class="aspect-[4/5]">
+        <div class="flex aspect-square items-center justify-center">
           @if (activeImage(); as image) {
             @if (canRenderImage(image.url)) {
               <img
                 [src]="image.url"
                 [alt]="imageAlt(image)"
-                class="photo-melt h-full w-full object-cover transition-opacity duration-300"
+                class="photo-slide"
                 [attr.loading]="activeIndex() === 0 ? 'eager' : 'lazy'"
                 [attr.fetchpriority]="activeIndex() === 0 ? 'high' : null"
                 decoding="async"
                 (error)="markImageError(image.url)"
               />
             } @else {
-              <div class="flex h-full items-end bg-ink/5 p-6">
+              <div class="flex h-full w-full items-end rounded-2xl bg-ink/5 p-6">
                 <p class="max-w-xs font-semibold">
                   {{ fallbackLabel(image) }}
                 </p>
               </div>
             }
           } @else {
-            <div class="flex h-full items-end bg-ink/5 p-6">
+            <div class="flex h-full w-full items-end rounded-2xl bg-ink/5 p-6">
               <p class="max-w-xs font-semibold">
                 {{ t().recipe.noPhotos }}
               </p>
             </div>
           }
         </div>
-
-        @if (hasMultipleImages()) {
-          <div
-            class="pointer-events-none absolute inset-0 flex items-center justify-between px-3 sm:px-4"
-          >
-            <button
-              type="button"
-              class="pointer-events-auto inline-flex h-11 w-11 items-center justify-center rounded-full bg-page text-ink hover:bg-ink hover:text-page"
-              [attr.aria-label]="t().recipe.previousPhoto"
-              (click)="showPreviousImage()"
-            >
-              <span aria-hidden="true">&#8592;</span>
-            </button>
-            <button
-              type="button"
-              class="pointer-events-auto inline-flex h-11 w-11 items-center justify-center rounded-full bg-page text-ink hover:bg-ink hover:text-page"
-              [attr.aria-label]="t().recipe.nextPhoto"
-              (click)="showNextImage()"
-            >
-              <span aria-hidden="true">&#8594;</span>
-            </button>
-          </div>
-        }
       </div>
 
       @if (hasMultipleImages()) {
-        <div
-          class="flex items-center justify-center"
-          role="group"
-          [attr.aria-label]="t().recipe.photoList"
-        >
-          @for (image of carouselImages(); track image.url + '-' + image.order; let i = $index) {
-            <button
-              type="button"
-              class="flex h-11 w-11 items-center justify-center rounded-full"
-              [attr.aria-label]="indicatorLabel(i)"
-              [attr.aria-current]="i === activeIndex() ? 'true' : null"
-              (click)="selectImage(i)"
-            >
-              <span
-                class="h-3 w-3 rounded-full border transition-colors"
-                [class]="i === activeIndex() ? 'border-ink bg-ink  ' : 'border-line '"
-              ></span>
-            </button>
-          }
+        <div class="flex items-center justify-center">
+          <button
+            type="button"
+            class="inline-flex h-11 w-11 items-center justify-center rounded-full text-ink hover:bg-ink hover:text-page"
+            [attr.aria-label]="t().recipe.previousPhoto"
+            (click)="showPreviousImage()"
+          >
+            <span aria-hidden="true">&#8592;</span>
+          </button>
+          <div class="flex" role="group" [attr.aria-label]="t().recipe.photoList">
+            @for (image of carouselImages(); track image.url + '-' + image.order; let i = $index) {
+              <button
+                type="button"
+                class="flex h-11 w-11 items-center justify-center rounded-full"
+                [attr.aria-label]="indicatorLabel(i)"
+                [attr.aria-current]="i === activeIndex() ? 'true' : null"
+                (click)="selectImage(i)"
+              >
+                <span
+                  class="h-3 w-3 rounded-full border transition-colors"
+                  [class]="i === activeIndex() ? 'border-ink bg-ink' : 'border-line'"
+                ></span>
+              </button>
+            }
+          </div>
+          <button
+            type="button"
+            class="inline-flex h-11 w-11 items-center justify-center rounded-full text-ink hover:bg-ink hover:text-page"
+            [attr.aria-label]="t().recipe.nextPhoto"
+            (click)="showNextImage()"
+          >
+            <span aria-hidden="true">&#8594;</span>
+          </button>
         </div>
       }
     </section>

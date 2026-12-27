@@ -79,7 +79,7 @@ import { RecipeDetailStore } from './recipe-detail.store';
             class="grid gap-x-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] lg:items-center lg:py-6"
           >
             <app-recipe-hero-media
-              class="-mx-4 sm:-mx-6 lg:order-2 lg:mx-0"
+              class="lg:order-2"
               [images]="recipe.images"
               [title]="recipe.title"
             />

@@ -2,6 +2,12 @@
 
 Versions follow [Semantic Versioning](https://semver.org/).
 
+## 1.0.2
+
+### Fixed
+
+- Recipe pictures show whole, without a faded edge, and the arrows are below them
+
 ## 1.0.1
 
 ### Fixed

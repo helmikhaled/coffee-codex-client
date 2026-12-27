@@ -84,6 +84,21 @@ describe('RecipeHeroMedia', () => {
     expect(root.querySelector('[aria-label="Recipe image pagination"]')).toBeNull();
   });
 
+  it('should keep the arrows off the picture', () => {
+    const fixture = TestBed.createComponent(RecipeHeroMedia);
+
+    fixture.componentRef.setInput('title', 'Dirty Matcha');
+    fixture.componentRef.setInput('images', createImages());
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    const frame = getHeroImage(root)?.parentElement?.parentElement;
+
+    expect(root.querySelector('button[aria-label="Previous image"]')).not.toBeNull();
+    expect(root.querySelector('button[aria-label="Next image"]')).not.toBeNull();
+    expect(frame?.querySelector('button')).toBeNull();
+  });
+
   it('should navigate on horizontal swipe gestures', () => {
     const fixture = TestBed.createComponent(RecipeHeroMedia);
     const component = fixture.componentInstance;
