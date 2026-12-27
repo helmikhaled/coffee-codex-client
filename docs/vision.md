@@ -1,3 +1,5 @@
+> **Extended on 26 Dec 2026.** This is the vision that the project started with. The "Rank Every Cup" revamp adds cafes, ranked cups and shared recipes: see `docs/SPEC.md` in coffee-codex-service.
+
 # Coffee Codex — Frontend Vision
 
 Repository: coffee-codex-client
