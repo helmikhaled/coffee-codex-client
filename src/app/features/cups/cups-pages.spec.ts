@@ -557,6 +557,19 @@ describe('Cup pages', () => {
     expect(placeForm()).toEqual(['Coffee Stain', 'Other', 'bangsar', '']);
   });
 
+  it('should say that a link is of a place outside Klang Valley, and leave the form as it is', async () => {
+    await open('/add-place?name=https:%2F%2Fshare.google%2Fabc', AddPlacePage);
+    await answer('POST', '/me/places/from-link', {
+      name: 'Kopi Penang',
+      kind: 'Other',
+      areaSlug: null,
+      isOutside: true,
+    });
+    await answer('GET', '/areas', areas);
+    expect(root().querySelector('[role=alert]')?.textContent).toContain('outside Klang Valley');
+    expect(placeForm()[0]).toBe('');
+  });
+
   it('should warn about similar places before adding one', async () => {
     await open('/add-place?name=Kopi%20One', AddPlacePage);
     await answer('GET', '/areas', [{ slug: 'bangsar', name: 'Bangsar' }]);

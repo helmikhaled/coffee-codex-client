@@ -2,6 +2,12 @@
 
 Versions follow [Semantic Versioning](https://semver.org/).
 
+## 1.0.4
+
+### Fixed
+
+- The form for a missing place says that only Klang Valley is possible for now
+
 ## 1.0.3
 
 ### Fixed
