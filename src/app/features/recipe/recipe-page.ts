@@ -76,13 +76,16 @@ import { RecipeDetailStore } from './recipe-detail.store';
       } @else if (store.recipe(); as recipe) {
         <header>
           <div
-            class="grid gap-x-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] lg:items-center lg:py-6"
+            class="grid gap-x-14 lg:items-center lg:py-6"
+            [class]="recipe.images.length ? 'lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)]' : ''"
           >
-            <app-recipe-hero-media
-              class="lg:order-2"
-              [images]="recipe.images"
-              [title]="recipe.title"
-            />
+            @if (recipe.images.length) {
+              <app-recipe-hero-media
+                class="lg:order-2"
+                [images]="recipe.images"
+                [title]="recipe.title"
+              />
+            }
             <div class="pb-8 pt-3 lg:p-0">
               <h1 class="question">
                 {{ recipe.title }}

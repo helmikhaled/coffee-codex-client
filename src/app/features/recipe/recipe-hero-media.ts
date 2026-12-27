@@ -47,12 +47,6 @@ import { ImageDto } from '../../contracts/recipe-detail.dto';
                 </p>
               </div>
             }
-          } @else {
-            <div class="flex h-full w-full items-end rounded-2xl bg-ink/5 p-6">
-              <p class="max-w-xs font-semibold">
-                {{ t().recipe.noPhotos }}
-              </p>
-            </div>
           }
         </div>
       </div>
@@ -104,7 +98,7 @@ export class RecipeHeroMedia {
   /**
    * Contract:
    * - `images` must already be ordered by backend position ASC.
-   * - Empty array renders an explicit no-image fallback.
+   * - The page leaves this component out when there are no images.
    * - One image renders as a static hero image (no carousel controls).
    * - Two or more images enable carousel navigation and pagination controls.
    */

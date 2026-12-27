@@ -54,3 +54,4 @@ Built means that the code and its tests are in this repository. The task lists o
 | [022 Old recipe links](specs/022-old-recipe-links/prd.md) | Built | [first-recipes.ts](../src/app/features/recipe/first-recipes.ts) | [recipe-page.spec.ts](../src/app/features/recipe/recipe-page.spec.ts) |
 | [023 Found on Google](specs/023-found-on-google/prd.md) | Built | [write-previews.mjs](../tools/write-previews.mjs), [robots.txt](../public/robots.txt) | None. Checked on the built site |
 | [024 Whole recipe pictures](specs/024-whole-recipe-pictures/prd.md) | Built | [recipe-hero-media.ts](../src/app/features/recipe/recipe-hero-media.ts) | [recipe-hero-media.spec.ts](../src/app/features/recipe/recipe-hero-media.spec.ts) |
+| [025 Recipe without pictures](specs/025-recipe-without-pictures/prd.md) | Built | [recipe-page.ts](../src/app/features/recipe/recipe-page.ts) | [recipe-page.spec.ts](../src/app/features/recipe/recipe-page.spec.ts) |
