@@ -1,397 +1,94 @@
-# Coffee Codex — System Architecture
+# Architecture of the App
 
-This document defines the core system model used by both the frontend and backend.
+This repository is the app that people see. The
+[architecture of the whole system](https://github.com/helmikhaled/coffee-codex-service/blob/main/docs/architecture.md), its ArchiMate
+model and its decision records are in coffee-codex-service. This document says how the app itself is put together.
 
-It describes:
+**State of 27 December 2026.** Everything below is built and tested.
 
-- domain entities
-- API contracts
-- database schema
-- enumerations
+In short:
 
-Both repositories share this architecture definition.
+1. Angular 21, in the browser only. The host serves plain files, and there is no server of our own behind them.
+2. Pages use signals and load when someone opens them.
+3. The API decides. The app hides what a person cannot do, but never relies on that.
+4. It works without an account. Cups stay on the device until someone signs in.
 
----
+## The parts
 
-# Domain Model
-
-The system revolves around several core entities.
-
-## Recipe
-
-Represents a coffee drink recipe.
-
-A recipe contains:
-
-- brew specifications
-- ingredients
-- preparation steps
-- images
-- tags
-- author
-
----
-
-## Author
-
-Represents the creator of a recipe.
-
-In the MVP this is primarily the admin user.
-
----
-
-## RecipeIngredient
-
-Represents an ingredient required for the drink.
-
-Example:
-
-Milk  
-150 ml
-
----
-
-## RecipeStep
-
-Represents a step in the preparation process.
-
-Example:
-
-1. Whisk matcha with hot water
-2. Add milk to glass
-3. Pour espresso on top
-
----
-
-## RecipeImage
-
-Represents an image associated with a recipe.
-
-Images are stored in blob storage.
-
----
-
-## Tag
-
-Tags describe recipe characteristics.
-
-Examples:
-
-- matcha
-- citrus
-- iced
-- oat milk
-
----
-
-# Brew Specifications
-
-Brew specifications describe brewing parameters.
-
-Example:
-
-- coffee dose
-- coffee yield
-- milk volume
-- cup size
-- difficulty
-- preparation time
-
-Some drinks may not include coffee extraction (e.g. matcha drinks).
-
----
-
-# Enumerations
-
-## RecipeCategory
-
+```mermaid
+flowchart LR
+  pages["Pages<br/>features/"] --> stores["Stores and facades<br/>signals"]
+  stores --> services["API services"]
+  services --> token["Adds the token<br/>core/auth"]
+  token --> api(["Coffee Codex API"])
+  stores --> device[("This device")]
+  token -. "signs in" .-> auth0(["Auth0"])
 ```
 
-Classic
-Modern
-Citrus
-Dessert
-Iced
-
-```
-
----
-
-## DifficultyLevel
-
-```
-
-Beginner
-Intermediate
-Advanced
-
-```
-
----
-
-# API Contracts
-
-These DTOs represent the API surface between frontend and backend.
-
----
-
-## RecipeSummaryDto
-
-Used in recipe listing.
-
-Fields:
-
-- id
-- slug
-- title
-- category
-- thumbnailUrl
-- brewCount
-- authorName
-- difficulty
-
----
-
-## RecipeDetailDto
-
-Used in recipe page.
-
-Fields:
-
-- id
-- title
-- description
-- category
-- brewCount
-- author
-- brewSpecs
-- ingredients
-- steps
-- images
-- tags
-
----
-
-## IngredientDto
-
-Fields:
-
-- name
-- quantityValue
-- unit
-
-Example:
-
-Milk  
-150 ml
-
----
-
-## StepDto
-
-Fields:
-
-- order
-- instruction
-
----
-
-## ImageDto
-
-Fields:
-
-- url
-- caption
-- order
-
----
-
-## AuthorDto
-
-Fields:
-
-- id
-- name
-- avatarUrl
-
----
-
-## BrewSpecsDto
-
-Fields:
-
-- coffeeDoseInGrams
-- coffeeYieldInGrams
-- milkInMl
-- cupSizeInMl
-- difficulty
-- timeInMinutes
-
-Coffee fields may be null for non-espresso drinks.
-
----
-
-# Database Schema
-
-Primary tables:
-
-```
-
-authors
-recipes
-recipe_brew_specs
-recipe_ingredients
-recipe_steps
-recipe_images
-tags
-recipe_tags
-
-```
-
----
-
-## recipes
-
-Core recipe entity.
-
-Fields:
-
-- id
-- title
-- description
-- category
-- slug
-- author_id
-- brew_count
-- created_at
-- updated_at
-
----
-
-## recipe_brew_specs
-
-Fields:
-
-- recipe_id
-- coffee_dose_in_grams
-- coffee_yield_in_grams
-- milk_in_ml
-- cup_size_in_ml
-- difficulty
-- time_in_minutes
-
----
-
-## recipe_ingredients
-
-Fields:
-
-- id
-- recipe_id
-- name
-- quantity_value
-- unit
-- position
-
----
-
-## recipe_steps
-
-Fields:
-
-- id
-- recipe_id
-- step_number
-- instruction
-
----
-
-## recipe_images
-
-Fields:
-
-- id
-- recipe_id
-- blob_url
-- caption
-- position
-- created_at
-
----
-
-## tags
-
-Fields:
-
-- id
-- name
-
----
-
-## recipe_tags
-
-Many-to-many relation between recipes and tags.
-
-Fields:
-
-- recipe_id
-- tag_id
-
----
-
-# API Endpoints
-
-Public APIs
-
-```
-
-GET /recipes
-GET /recipes/{id}
-GET /recipes/random
-GET /recipes?search=
-GET /recipes?category=
-GET /recipes?tag=
-
-```
-
-Admin APIs
-
-```
-
-POST /recipes
-PUT /recipes/{id}
-DELETE /recipes/{id}
-POST /recipes/{id}/images
-
-```
-
----
-
-# System Relationships
-
-```
-
-Author
-└── Recipes
-
-Recipe
-├── BrewSpecs
-├── Ingredients
-├── Steps
-├── Images
-└── Tags
-
-```
-
----
-
-# Architectural Principles
-
-The system follows these principles:
-
-- simple relational data model
-- clean API contracts
-- frontend/backend separation
-- minimal complexity for MVP
-
-The architecture is intentionally lightweight but supports future growth.
+| Folder | Holds |
+| --- | --- |
+| [contracts](../src/app/contracts) | The shapes that the API sends and takes |
+| [core](../src/app/core) | What every page may need: sign-in, texts, the light or dark look, and who is signed in |
+| [features](../src/app/features) | One folder for each part of the site, with its pages, stores and API services |
+| [layout](../src/app/layout) | Header, footer, account menu and page numbers |
+| [shared](../src/app/shared) | Small controls |
+
+| Feature | Pages |
+| --- | --- |
+| [find](../src/app/features/find) | `/`, `/drinks/{drink}`, `/drinks/{drink}/near/{area}`, and the glasses that pour |
+| [cups](../src/app/features/cups) | `/log`, `/my-list`, `/add`, `/add-place` |
+| [home](../src/app/features/home) and [recipe](../src/app/features/recipe) | `/recipes`, `/r/{id}` |
+| [brew](../src/app/features/brew) | `/brew/new`, `/brew/{id}/edit`, `/my-recipes` |
+| [search](../src/app/features/search) | `/search` |
+| [share](../src/app/features/share) | Share buttons and pictures of cups |
+| [sign-in](../src/app/features/sign-in) and [settings](../src/app/features/settings) | `/sign-in`, `/settings` |
+| [admin](../src/app/features/admin) and [mod](../src/app/features/mod) | `/admin` and its tabs |
+| [about](../src/app/features/about) | `/manifesto`, `/privacy` |
+
+Every public page also exists in Malay under `/ms`. Admin is in English only.
+
+## How it works
+
+- **State.** A page has its own store, or uses a facade that the whole app shares. Both hold signals, and components only show them.
+  The page of a list, a filter or an area is in the address, so Back and shared links work.
+- **Signing in.** The Auth0 library is large, so it loads only for people who sign in or are signed in. A small interceptor adds the
+  token to the addresses that need it and to no others.
+- **Cups without an account.** [guest-cups.service.ts](../src/app/features/cups/guest-cups.service.ts) keeps up to 30 of them, and
+  [cup-ranking.ts](../src/app/features/cups/cup-ranking.ts) has the same rules and test cases as the API.
+- **Glasses.** [drink-glass.ts](../src/app/features/find/drink-glass.ts) draws each drink as SVG from a few numbers in
+  [drink-styles.ts](../src/app/features/find/drink-styles.ts). They stay sharp, need no download, and can follow a recipe.
+- **Pictures of cups** are drawn on the device and handed to its share menu. They are never sent to us.
+- **Link previews.** Chat apps do not run the app. After each build,
+  [write-previews.mjs](../tools/write-previews.mjs) writes a copy of `index.html` for each drink, area and recipe.
+- **Texts.** English comes with the app, Malay loads when someone opens a Malay page.
+
+## What stays on the device
+
+| What | Why |
+| --- | --- |
+| Cups logged without an account | Until signing in moves them |
+| An unfinished recipe | So that it survives closing the page |
+| The last drink and area, and the look | So that the site opens the way it was left |
+| The sign-in | Safari blocks the cookies of Auth0's address |
+
+A position is asked for only after choosing "Near me", and is never kept.
+
+## Qualities
+
+| Quality | How |
+| --- | --- |
+| Quick to open | Every page but the first loads on demand. The build fails when the first download passes 1 MB |
+| For everyone | WCAG AA contrast in light and dark, works from 320 pixels wide and with a keyboard, stands still for people who prefer less motion |
+| Tested | Vitest runs the pages against answers of the API that are written in the tests |
+
+## Known limits
+
+- **The sign-in is kept in the storage of the browser.** A script from someone else on our pages could read it. The only one is the
+  Google Analytics that was there before.
+- **Search engines see little.** The previews have a title and a description, but the page itself is made in the browser.
+- **The ranking rules exist twice**, here and in the API. A change has to be made in both.
+
+## Where it runs
+
+Azure Static Web Apps serves the files. A push to `main` runs the tests, works out the version and deploys. The same build runs every
+night, so that previews know new recipes.
