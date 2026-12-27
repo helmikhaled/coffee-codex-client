@@ -2,6 +2,12 @@
 
 Versions follow [Semantic Versioning](https://semver.org/).
 
+## 1.0.1
+
+### Fixed
+
+- Search engines get a list of all pages, and the name of the site
+
 ## 1.0.0
 
 "Rank Every Cup": from a library of recipes to a place where people who drink coffee help the people who make it. Why and how is in
