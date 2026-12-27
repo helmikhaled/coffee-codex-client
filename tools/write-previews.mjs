@@ -1,5 +1,6 @@
 // Chat apps read the HTML of a link and do not run the app. So after a build, this writes a copy of index.html for each
 // drink, area and recipe, with its own title and picture. Without the lists, the build goes on and the previews are general.
+// It also writes sitemap.xml, the list of pages for search engines.
 // node tools/write-previews.mjs [address of the API] [folder of the built app]
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
@@ -13,6 +14,9 @@ const place = /<!-- preview[\s\S]*?<!-- \/preview -->/;
 if (!place.test(index)) {
   throw new Error('index.html has no place for the preview.');
 }
+
+/** Paths for search engines. A drink near one area is left out, because its main page is the one of the drink. */
+const listed = ['', 'recipes', 'manifesto', 'privacy'].flatMap((path) => [path, path ? `ms/${path}` : 'ms']);
 
 const texts = {
   en: {
@@ -54,6 +58,9 @@ async function read(path) {
 const escape = (text) => text.replace(/[&<>"']/g, (letter) => `&#${letter.charCodeAt(0)};`);
 
 async function write(path, { title, description, image, size, canonical }) {
+  if (!canonical || canonical === path) {
+    listed.push(path);
+  }
   const tags = [
     `<meta name="description" content="${escape(description)}" />`,
     '<meta property="og:site_name" content="Coffee Codex" />',
@@ -144,3 +151,10 @@ for (const [name, work] of [
     console.log(`::warning::No previews for ${name}: ${error.message}`);
   }
 }
+
+const urls = listed.sort().map((path) => `  <url><loc>${escape(`${site}/${path}`)}</loc></url>`);
+await writeFile(
+  join(folder, 'sitemap.xml'),
+  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`,
+);
+console.log(`Pages for search engines: ${urls.length}`);
