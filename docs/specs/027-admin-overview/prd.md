@@ -9,7 +9,8 @@ look into the storage.
 
 Admin starts with a new tab, "Overview", for moderators and admins. It has two lists:
 
-- **Cafes**: name, area, drinks on the menu, cups logged, whether it has a position, status, added, updated. A cafe opens on Google Maps.
+- **Cafes**: name, area, drinks on the menu, cups logged, whether it shows for "near me",
+  status, added, updated. A cafe opens on Google Maps.
 - **Recipes**: name, author, brews, status, added, updated. A recipe opens its page, or the form when it is not live.
 
 Both can be searched and sorted by every column. "Needs attention" shows only what someone may want to look at, and says why. The search,
@@ -19,8 +20,21 @@ Up to a small laptop the lists show without a table, with the same facts in two 
 
 The reasons are in [spec 027 of the service](https://github.com/helmikhaled/coffee-codex-service/blob/main/docs/specs/027-admin-overview/prd.md).
 
+### Putting a cafe right
+
+"Manage" opens a page about one cafe, with what a moderator can do:
+
+- **Maybe listed twice**: the other cafe is there with its distance and its exact spot, as two cafes with one name give the same search
+  on Google Maps. Keep one of the two, or say that both are real. The one with more cups, or else the longer menu, is suggested.
+- **Not in "near me"**: correct the address, and the map is asked for its street again. Or press "I'm here now" at the cafe. The phone has
+  to be sure to within 100 m, and the page asks before it saves.
+- **Any cafe**: it has closed, hide it, or show it again.
+
+Cafes from OpenStreetMap follow the map, so their address and spot are corrected there. The page has the link.
+
 ## Not included
 
-- Changing a cafe from here, such as closing it. This tab only shows.
+- Changing the name or the area of a cafe
+- Moving cups from one cafe to another
 - Charts
 - A warning for cafes without cups or recipes without brews: the site is new, so that is nearly all of them. Sort by the column instead.

@@ -7,6 +7,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 ### Added
 
 - Admin starts with an overview of every cafe and recipe, to search, sort, and see what needs attention
+- Moderators can put a cafe right: listed twice, missing from "near me", closed or hidden
 
 ## 1.0.4
 

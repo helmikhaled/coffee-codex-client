@@ -1,0 +1,200 @@
+<button type="button" class="text-link" (click)="goBack()">← Overview</button>
+
+@if (detail(); as cafe) {
+  @let place = cafe.place;
+  @let isShown = place.status === 'Active' || place.status === 'Pending';
+  <section aria-labelledby="cafe-name" class="[overflow-wrap:anywhere]">
+    <h2 id="cafe-name" class="section-title mt-2">{{ place.name }}</h2>
+    <p class="mt-1">{{ summary(place) }}</p>
+    <p>{{ place.address ?? 'No address' }}</p>
+    <p class="text-sm text-soft">{{ dates(place) }}</p>
+    @for (reason of place.attention; track reason) {
+      <p class="mt-1 font-semibold text-rose-700 dark:text-rose-300">
+        {{ attentionTexts[reason]
+        }}{{ reason === 'Reported' ? '. Decide about it in Reports.' : '' }}
+      </p>
+    }
+    <p class="flex flex-wrap gap-x-6">
+      <a [href]="mapsUrl(place)" target="_blank" rel="noopener" class="text-link">Google Maps</a>
+      @if (place.hasPosition) {
+        <a [href]="spotUrl(cafe)" target="_blank" rel="noopener" class="text-link">{{
+          cafe.isStreetPosition ? 'Its street on the map' : 'Its exact spot'
+        }}</a>
+      }
+    </p>
+  </section>
+
+  <p role="status" class="mt-2 min-h-6 font-semibold">{{ message() }}</p>
+  @if (problem()) {
+    <p role="alert" class="problem !mt-0">{{ problem() }}</p>
+  }
+
+  @if (cafe.twins.length) {
+    <section aria-labelledby="twins-heading" class="mt-6">
+      <h3 id="twins-heading" class="text-xl font-semibold">Is this the same cafe?</h3>
+      <p class="mt-1 text-soft">
+        The other one is hidden, not deleted. Its cups and menu go out of sight with it, so keep the
+        one that has them.
+      </p>
+      <ul class="mt-3">
+        @for (twin of cafe.twins; track twin.place.id) {
+          <li class="border-t border-line py-4 [overflow-wrap:anywhere]">
+            <p class="font-semibold">{{ twin.place.name }}</p>
+            <p>{{ distance(twin) }}</p>
+            <p>{{ summary(twin.place) }}</p>
+            <p>{{ twin.place.address ?? 'No address' }}</p>
+            <p class="text-sm text-soft">{{ dates(twin.place) }}</p>
+            @if (twin.place.hasPosition) {
+              <a [href]="spotUrl(twin)" target="_blank" rel="noopener" class="text-link"
+                >See this one on Google Maps</a
+              >
+            }
+            <div class="mt-2 flex flex-wrap gap-3">
+              <button
+                type="button"
+                [class]="isBetter(twin.place, place) ? 'btn-outline' : 'btn-primary'"
+                [disabled]="isSaving()"
+                (click)="keepThis(twin)"
+              >
+                Same cafe, keep the top one
+              </button>
+              <button
+                type="button"
+                [class]="isBetter(twin.place, place) ? 'btn-primary' : 'btn-outline'"
+                [disabled]="isSaving()"
+                (click)="keepOther(twin)"
+              >
+                Same cafe, keep this one
+              </button>
+              <button
+                type="button"
+                class="btn-outline"
+                [disabled]="isSaving()"
+                (click)="bothAreReal(twin)"
+              >
+                Both are real
+              </button>
+            </div>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
+  @if (cafe.osmId) {
+    <section aria-labelledby="map-heading" class="mt-8">
+      <h3 id="map-heading" class="text-xl font-semibold">Address and spot</h3>
+      <p class="mt-1">
+        This cafe comes from OpenStreetMap, and follows it. A correction there reaches us with the
+        next update.
+      </p>
+      <a
+        [href]="'https://www.openstreetmap.org/' + cafe.osmId"
+        target="_blank"
+        rel="noopener"
+        class="text-link"
+        >Open it on OpenStreetMap</a
+      >
+    </section>
+  } @else {
+    <section aria-labelledby="address-heading" class="mt-8">
+      <h3 id="address-heading" class="text-xl font-semibold">Address and spot</h3>
+      <p class="mt-1">
+        {{
+          !place.hasPosition
+            ? 'We do not know where it is, so it does not show for “near me”. It does show in search and in its area.'
+            : cafe.isStreetPosition
+              ? 'It shows for “near me” by the middle of its street or building.'
+              : 'It shows for “near me” by its exact spot.'
+        }}
+      </p>
+      <form class="mt-3" (submit)="$event.preventDefault(); saveAddress()">
+        <label class="field-label block">
+          Address
+          <input
+            #box
+            type="text"
+            maxlength="500"
+            autocomplete="off"
+            class="field"
+            [value]="address()"
+            (input)="address.set(box.value)"
+          />
+        </label>
+        <button
+          type="submit"
+          class="btn-primary mt-4"
+          [disabled]="isSaving() || !address().trim() || address().trim() === place.address"
+        >
+          Save the address
+        </button>
+      </form>
+
+      <h4 class="mt-6 font-semibold">Are you at the cafe?</h4>
+      @if (here(); as spot) {
+        <p>
+          Found you, to within {{ round(spot.accuracy) }} m. Save this as the spot of
+          {{ place.name }}?
+          <a [href]="spotUrl(spot)" target="_blank" rel="noopener" class="text-link">Check it</a>
+        </p>
+        <div class="mt-2 flex flex-wrap gap-3">
+          <button
+            type="button"
+            class="btn-primary"
+            [disabled]="isSaving()"
+            (click)="saveHere(spot)"
+          >
+            Yes, save it
+          </button>
+          <button type="button" class="btn-outline" (click)="here.set(null)">No</button>
+        </div>
+      } @else {
+        <button type="button" class="btn-outline mt-2" [disabled]="isSaving()" (click)="findHere()">
+          I’m here now
+        </button>
+      }
+    </section>
+  }
+
+  <section aria-labelledby="status-heading" class="mt-8">
+    <h3 id="status-heading" class="text-xl font-semibold">
+      Status: {{ placeStatuses[place.status].toLowerCase() }}
+    </h3>
+    <p class="mt-1 text-soft">Nothing is deleted. You can show it again here.</p>
+    <div class="mt-3 flex flex-wrap gap-3">
+      @if (place.status !== 'Active') {
+        <button
+          type="button"
+          class="btn-primary"
+          [disabled]="isSaving()"
+          (click)="setStatus(place.name, 'Active')"
+        >
+          {{ isShown ? 'Confirm it' : 'Show it again' }}
+        </button>
+      }
+      @if (isShown) {
+        <button
+          type="button"
+          class="btn-outline"
+          [disabled]="isSaving()"
+          (click)="setStatus(place.name, 'Closed')"
+        >
+          It has closed
+        </button>
+        <button
+          type="button"
+          class="btn-outline"
+          [disabled]="isSaving()"
+          (click)="setStatus(place.name, 'Hidden')"
+        >
+          Hide it
+        </button>
+      }
+    </div>
+  </section>
+} @else if (found.error()) {
+  <p role="alert" class="problem">This cafe could not be loaded.</p>
+  <button type="button" class="btn-outline mt-3" (click)="found.reload()">Try again</button>
+} @else {
+  <p class="mt-4 text-soft">Loading…</p>
+}

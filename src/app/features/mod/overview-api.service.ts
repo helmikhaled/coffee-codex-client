@@ -6,7 +6,9 @@ import {
   OverviewPageDto,
   OverviewQuery,
   PlaceColumn,
+  PlaceDetailDto,
   PlaceOverviewDto,
+  PlaceStatus,
   RecipeColumn,
   RecipeOverviewDto,
 } from '../../contracts/overview.dto';
@@ -14,7 +16,8 @@ import {
 @Injectable({ providedIn: 'root' })
 export class OverviewApiService {
   private readonly httpClient = inject(HttpClient);
-  private readonly url = `${environment.apiBaseUrl.replace(/\/+$/, '')}/mod/overview`;
+  private readonly modUrl = `${environment.apiBaseUrl.replace(/\/+$/, '')}/mod`;
+  private readonly url = `${this.modUrl}/overview`;
 
   getPlaces(query: OverviewQuery<PlaceColumn>): Observable<OverviewPageDto<PlaceOverviewDto>> {
     return this.get('places', query);
@@ -22,6 +25,34 @@ export class OverviewApiService {
 
   getRecipes(query: OverviewQuery<RecipeColumn>): Observable<OverviewPageDto<RecipeOverviewDto>> {
     return this.get('recipes', query);
+  }
+
+  getPlace(id: string): Observable<PlaceDetailDto> {
+    return this.httpClient.get<PlaceDetailDto>(`${this.url}/places/${encodeURIComponent(id)}`);
+  }
+
+  /** `sameAs` is the cafe that stays, when this one was listed twice. */
+  setStatus(id: string, status: PlaceStatus, sameAs: string | null = null): Observable<void> {
+    return this.change(id, 'status', { status, sameAs });
+  }
+
+  setAddress(id: string, address: string): Observable<void> {
+    return this.change(id, 'address', { address });
+  }
+
+  setPosition(id: string, latitude: number, longitude: number): Observable<void> {
+    return this.change(id, 'position', { latitude, longitude });
+  }
+
+  setDifferent(id: string, otherId: string): Observable<void> {
+    return this.change(id, `different/${encodeURIComponent(otherId)}`, null);
+  }
+
+  private change(id: string, what: string, body: unknown): Observable<void> {
+    return this.httpClient.put<void>(
+      `${this.modUrl}/places/${encodeURIComponent(id)}/${what}`,
+      body,
+    );
   }
 
   private get<T>(list: string, query: OverviewQuery<string>): Observable<OverviewPageDto<T>> {
