@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { PlaceDetailDto, PlaceOverviewDto } from '../../contracts/overview.dto';
+import { AddressCheckDto, PlaceDetailDto, PlaceOverviewDto } from '../../contracts/overview.dto';
 import { ManagePlacePage } from './manage-place-page';
 
 const place = (id: string, more: Partial<PlaceOverviewDto> = {}): PlaceOverviewDto => ({
@@ -123,32 +123,134 @@ describe('ManagePlacePage', () => {
     expect(root().textContent).toContain('Both stay');
   });
 
-  it('should save a new address, and say whether that helped', async () => {
-    const lost = { latitude: null, longitude: null };
-    await open(detail({ ...lost, place: place('a', { hasPosition: false }) }));
-    expect(button('Save the address')!.disabled).toBe(true);
-    const box = root().querySelector('input')!;
-    box.value = ' 5 Jalan Telawi 3 ';
+  const lost = detail({
+    latitude: null,
+    longitude: null,
+    place: place('a', { hasPosition: false }),
+  });
+  const type = (selector: string, text: string) => {
+    const box = root().querySelector<HTMLInputElement>(selector)!;
+    box.value = text;
     box.dispatchEvent(new Event('input'));
     harness.detectChanges();
-    root()
-      .querySelector('form')!
-      .dispatchEvent(new Event('submit', { cancelable: true }));
+  };
+  const map = () => root().querySelector('iframe')?.getAttribute('src');
+  const check = async (found: Partial<AddressCheckDto>) => {
+    button('Check it on the map')!.click();
     await settle();
-    expect(await change('a/address')).toEqual({ address: '5 Jalan Telawi 3' });
-    await answer(detail({ ...lost, place: place('a', { hasPosition: false }) }));
-    expect(root().textContent).toContain('its street is not on the map');
+    const request = http.expectOne((item) => item.url.endsWith('/mod/places/a/address/check'));
+    request.flush({
+      latitude: null,
+      longitude: null,
+      found: null,
+      unknown: [],
+      tooLong: [],
+      hasAnswer: true,
+      ...found,
+    });
+    await settle();
+    return request.request.body;
+  };
+
+  it('should show pasted coordinates on a map before it saves them', async () => {
+    await open(lost);
+    expect(map()).toBeUndefined();
+    type('#coordinates', '(3.1301234567, 101.6712345678)');
+    button('Show it')!.click();
+    await settle();
+    expect(map()).toContain('marker=3.130123%2C101.671235');
+
+    button('Yes, save it')!.click();
+    await settle();
+    expect(await change('a/position')).toEqual({
+      latitude: 3.1301234567,
+      longitude: 101.6712345678,
+      isTyped: true,
+    });
+    await answer(detail());
+    expect(root().querySelector('[role=status]')?.textContent).toContain('shows for “near me”');
+    expect(map()).toContain('marker=3.130000%2C101.670000');
+  });
+
+  it.each([
+    ['101.6712345, 3.1301234', 'goes first'],
+    ['3.13, 101.67', 'all their digits'],
+    ['Jalan Telawi 3', 'all their digits'],
+  ])('should not take %s', async (text, reason) => {
+    await open(lost);
+    type('#coordinates', text);
+    button('Show it')!.click();
+    await settle();
+    expect(root().querySelector('[role=alert]')?.textContent).toContain(reason);
+    expect(map()).toBeUndefined();
+  });
+
+  it('should show what an address leads to, and save both', async () => {
+    await open(lost);
+    type('#address', ' 5 Jalan Telawi 3 ');
+    const street = { latitude: 3.1314, longitude: 101.6709 };
+    expect(await check({ ...street, found: 'Jalan Telawi 3' })).toEqual({
+      address: '5 Jalan Telawi 3',
+    });
+    expect(root().textContent).toContain('the middle of Jalan Telawi 3');
+    expect(map()).toContain('marker=3.131400%2C101.670900');
+
+    button('Yes, save it')!.click();
+    await settle();
+    expect(await change('a/address')).toEqual({ address: '5 Jalan Telawi 3', ...street });
+    await answer(detail({ isStreetPosition: true }));
+    expect(root().querySelector('[role=status]')?.textContent).toContain('shows for “near me”');
+  });
+
+  it('should save an address without a look at the map when the exact spot is known', async () => {
+    await open(detail());
+    type('#address', '5 Jalan Telawi 3');
+    button('Save the address')!.click();
+    await settle();
+    expect(await change('a/address')).toEqual({
+      address: '5 Jalan Telawi 3',
+      latitude: null,
+      longitude: null,
+    });
+    await answer(detail());
+    expect(button('Check it on the map')).toBeUndefined();
+  });
+
+  it('should say why an address is not found, and still save it', async () => {
+    await open(lost);
+    type('#address', '5 Jalan Tiada');
+    await check({ hasAnswer: false });
+    expect(root().querySelector('[role=alert]')?.textContent).toContain('did not answer');
+    await check({ tooLong: ['Jalan Panjang'] });
+    expect(root().querySelector('[role=alert]')?.textContent).toContain('too long');
+    await check({ unknown: ['Jalan Tiada'] });
+    expect(root().querySelector('[role=alert]')?.textContent).toContain('no “Jalan Tiada”');
+
+    button('Save only the address')!.click();
+    await settle();
+    expect(await change('a/address')).toEqual({
+      address: '5 Jalan Tiada',
+      latitude: null,
+      longitude: null,
+    });
+    await answer({ ...lost, place: { ...lost.place, address: '5 Jalan Tiada' } });
+    expect(root().querySelector('[role=status]')?.textContent).toContain('still needs a spot');
   });
 
   it('should ask before it saves where the moderator stands', async () => {
     standAt(12);
-    await open(detail());
+    await open(lost);
     button('here now')!.click();
     await settle();
     expect(root().textContent).toContain('to within 12 m');
+    expect(map()).toContain('marker=3.100000%2C101.600000');
     button('Yes, save it')!.click();
     await settle();
-    expect(await change('a/position')).toEqual({ latitude: 3.1, longitude: 101.6 });
+    expect(await change('a/position')).toEqual({
+      latitude: 3.1,
+      longitude: 101.6,
+      isTyped: false,
+    });
     await answer(detail());
     expect(button('Yes, save it')).toBeUndefined();
   });
