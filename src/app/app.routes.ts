@@ -104,7 +104,11 @@ export const routes: Routes = [
     loadComponent: () => import('./features/admin/admin-shell').then((m) => m.AdminShell),
     canActivate: [moderatorRoleGuard],
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'recipes' },
+      { path: '', pathMatch: 'full', redirectTo: 'overview' },
+      {
+        path: 'overview',
+        loadComponent: () => import('./features/mod/overview-page').then((m) => m.OverviewPage),
+      },
       {
         path: 'recipes',
         loadComponent: () =>

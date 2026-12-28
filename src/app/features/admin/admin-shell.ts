@@ -36,6 +36,7 @@ export class AdminShell {
   private readonly userFacade = inject(UserFacade);
 
   protected readonly pages = computed(() => [
+    { path: 'overview', label: 'Overview' },
     { path: 'recipes', label: 'Recipes' },
     { path: 'reports', label: 'Reports' },
     { path: 'new-accounts', label: 'New accounts' },

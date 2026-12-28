@@ -1,0 +1,182 @@
+<section aria-labelledby="overview-heading">
+  <h2 id="overview-heading" class="sr-only">Overview</h2>
+
+  <nav aria-label="List" class="flex gap-2">
+    @for (list of lists; track list.label) {
+      <a
+        [routerLink]="[]"
+        [queryParams]="list.params"
+        [attr.aria-current]="list.isRecipes === asked().isRecipes ? 'true' : null"
+        class="inline-flex min-h-11 items-center rounded-full border-[1.5px] px-5 font-semibold"
+        [class]="
+          list.isRecipes === asked().isRecipes
+            ? 'border-ink bg-ink text-page'
+            : 'border-ink/40 hover:border-ink'
+        "
+        >{{ list.label }}</a
+      >
+    }
+  </nav>
+
+  <div class="mt-5 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+    <form
+      role="search"
+      class="flex w-full max-w-md gap-2"
+      (submit)="$event.preventDefault(); search(term.value)"
+    >
+      <label for="overview-search" class="sr-only">{{
+        asked().isRecipes ? 'Search by recipe or author' : 'Search by cafe or area'
+      }}</label>
+      <input
+        #term
+        id="overview-search"
+        type="search"
+        maxlength="80"
+        [placeholder]="asked().isRecipes ? 'Recipe or author' : 'Cafe or area'"
+        class="field !mt-0"
+        [value]="asked().search"
+      />
+      <button type="submit" class="btn-primary">Search</button>
+    </form>
+    <button
+      type="button"
+      class="chip self-start md:self-auto"
+      [attr.aria-pressed]="asked().attention"
+      (click)="toggleAttention()"
+    >
+      Needs attention
+      @if (shown(); as list) {
+        <span class="tabular-nums">({{ list.attentionCount | number }})</span>
+      }
+    </button>
+  </div>
+
+  <div class="mt-4 flex items-end gap-3 lg:hidden">
+    <label class="min-w-0 flex-1 text-sm text-soft">
+      Sort by
+      <select #sort class="field !mt-0" (change)="sortBy(sort.value)">
+        @for (column of asked().columns; track column.key) {
+          <option [value]="column.key" [selected]="column.key === asked().sort">
+            {{ column.label }}
+          </option>
+        }
+      </select>
+    </label>
+    <button
+      type="button"
+      class="btn-outline w-12 !px-0"
+      [attr.aria-label]="
+        asked().descending ? 'Sort the other way, now down' : 'Sort the other way, now up'
+      "
+      (click)="turnAround()"
+    >
+      {{ asked().descending ? '↓' : '↑' }}
+    </button>
+  </div>
+
+  @if (found.error()) {
+    <p role="alert" class="problem">The list could not be loaded.</p>
+    <button type="button" class="btn-outline mt-3" (click)="found.reload()">Try again</button>
+  } @else if (shown(); as list) {
+    <p role="status" class="mt-5 text-soft tabular-nums">
+      {{ list.totalCount | number }}
+      {{ asked().isRecipes ? 'recipes' : 'cafes' }}{{ asked().attention ? ' to look at' : '' }}
+    </p>
+
+    @if (list.items.length) {
+      <div [class.opacity-60]="found.isLoading()" [attr.aria-busy]="found.isLoading()">
+        <ul class="mt-2 lg:hidden">
+          @for (row of list.items; track row.id) {
+            <li class="border-t border-line py-3 [overflow-wrap:anywhere]">
+              <ng-container [ngTemplateOutlet]="name" [ngTemplateOutletContext]="{ row }" />
+              <p>{{ row.summary }}</p>
+              <p class="text-sm text-soft">{{ row.dates }}</p>
+            </li>
+          }
+        </ul>
+
+        <table class="mt-2 hidden w-full text-left text-base lg:table">
+          <thead>
+            <tr>
+              @for (column of list.columns; track column.key) {
+                <th
+                  scope="col"
+                  class="whitespace-nowrap py-1 pr-6 align-bottom last:pr-0"
+                  [class.text-right]="column.isNumber"
+                  [attr.aria-sort]="
+                    column.key === asked().sort
+                      ? asked().descending
+                        ? 'descending'
+                        : 'ascending'
+                      : null
+                  "
+                >
+                  <a
+                    [routerLink]="[]"
+                    [queryParams]="toSort(column)"
+                    queryParamsHandling="merge"
+                    class="inline-flex min-h-11 items-center gap-1 font-semibold hover:text-ink"
+                    [class.flex-row-reverse]="column.isNumber"
+                    [class]="column.key === asked().sort ? 'text-ink' : 'text-soft'"
+                    >{{ column.label }}
+                    <span aria-hidden="true" [class.invisible]="column.key !== asked().sort">{{
+                      asked().descending ? '↓' : '↑'
+                    }}</span></a
+                  >
+                </th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of list.items; track row.id) {
+              <tr class="border-t border-line align-top">
+                <th scope="row" class="py-2 pr-6 font-normal [overflow-wrap:anywhere]">
+                  <ng-container [ngTemplateOutlet]="name" [ngTemplateOutletContext]="{ row }" />
+                </th>
+                @for (cell of row.cells; track $index) {
+                  <td
+                    class="py-2 pr-6 tabular-nums last:pr-0"
+                    [class.text-right]="list.columns[$index + 1].isNumber"
+                    [class.whitespace-nowrap]="$index > 0"
+                  >
+                    {{ cell }}
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <app-pager [page]="list.page" [size]="pageSize" [total]="list.totalCount" />
+    } @else {
+      <p class="mt-3">
+        {{ asked().attention ? 'Nothing needs attention here.' : 'Nothing matches that search.' }}
+      </p>
+    }
+  } @else {
+    <p class="mt-5 text-soft">Loading…</p>
+  }
+</section>
+
+<ng-template #name let-row="row">
+  @if (row.mapsUrl) {
+    <a
+      [href]="row.mapsUrl"
+      target="_blank"
+      rel="noopener"
+      class="inline-block py-1 font-semibold underline-offset-4 hover:underline lg:py-0"
+      >{{ row.name }}<span class="sr-only"> (Google Maps)</span></a
+    >
+  } @else {
+    <a
+      [routerLink]="row.link"
+      class="inline-block py-1 font-semibold underline-offset-4 hover:underline lg:py-0"
+      >{{ row.name }}</a
+    >
+  }
+  @if (row.reasons.length) {
+    <p class="text-sm font-semibold text-rose-700 dark:text-rose-300">
+      {{ row.reasons.join(', ') }}
+    </p>
+  }
+</ng-template>
