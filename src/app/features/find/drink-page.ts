@@ -174,7 +174,7 @@ export class DrinkPage {
           if (isUnknown) {
             this.where.choose(this.where.mine());
           }
-          void this.router.navigate([this.i18n.link(`/drinks/${this.slug()}`)], { queryParamsHandling: 'preserve', replaceUrl: true });
+          void this.router.navigate([this.i18n.link(`/drinks/${this.slug()}`)], { queryParamsHandling: 'preserve', replaceUrl: true, scroll: 'manual' });
         });
       }
     });
@@ -190,7 +190,7 @@ export class DrinkPage {
   }
 
   protected open(slug: string): void {
-    void this.router.navigate([this.i18n.link(`/drinks/${slug}`)], { queryParamsHandling: 'preserve' });
+    void this.router.navigate([this.i18n.link(`/drinks/${slug}`)], { queryParamsHandling: 'preserve', scroll: 'manual' });
   }
 
   protected swipe(step: 1 | -1): void {
