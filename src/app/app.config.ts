@@ -12,6 +12,7 @@ import { routes } from './app.routes';
 import { hasAuthProviderConfiguration } from './core/auth/auth-client';
 import { authInterceptor } from './core/auth/auth.interceptor';
 import { I18nService } from './core/i18n/i18n.service';
+import { provideStartAtTheTop } from './core/scroll/start-at-the-top';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -20,6 +21,7 @@ export const appConfig: ApplicationConfig = {
       withInterceptors(hasAuthProviderConfiguration(environment.auth) ? [authInterceptor] : []),
     ),
     provideRouter(routes, withComponentInputBinding()),
+    provideStartAtTheTop(),
     // So that a Malay page does not start in English.
     provideAppInitializer(() =>
       inject(I18nService)

@@ -2,6 +2,12 @@
 
 Versions follow [Semantic Versioning](https://semver.org/).
 
+## 1.1.1
+
+### Fixed
+
+- A new page starts at its top, also after a link in the footer, and going back returns to where you were
+
 ## 1.1.0
 
 ### Added
