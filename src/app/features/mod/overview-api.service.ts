@@ -3,6 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
+  AddressCheckDto,
   OverviewPageDto,
   OverviewQuery,
   PlaceColumn,
@@ -12,6 +13,11 @@ import {
   RecipeColumn,
   RecipeOverviewDto,
 } from '../../contracts/overview.dto';
+
+export interface Spot {
+  latitude: number;
+  longitude: number;
+}
 
 @Injectable({ providedIn: 'root' })
 export class OverviewApiService {
@@ -36,12 +42,25 @@ export class OverviewApiService {
     return this.change(id, 'status', { status, sameAs });
   }
 
-  setAddress(id: string, address: string): Observable<void> {
-    return this.change(id, 'address', { address });
+  /** Looks for its street on the map, and saves nothing. */
+  checkAddress(id: string, address: string): Observable<AddressCheckDto> {
+    return this.httpClient.post<AddressCheckDto>(
+      `${this.modUrl}/places/${encodeURIComponent(id)}/address/check`,
+      { address },
+    );
   }
 
-  setPosition(id: string, latitude: number, longitude: number): Observable<void> {
-    return this.change(id, 'position', { latitude, longitude });
+  /** With the middle of its street, when the moderator saw that it is right. */
+  setAddress(id: string, address: string, street: Spot | null): Observable<void> {
+    return this.change(id, 'address', {
+      address,
+      latitude: street?.latitude ?? null,
+      longitude: street?.longitude ?? null,
+    });
+  }
+
+  setPosition(id: string, { latitude, longitude }: Spot, isTyped: boolean): Observable<void> {
+    return this.change(id, 'position', { latitude, longitude, isTyped });
   }
 
   setDifferent(id: string, otherId: string): Observable<void> {

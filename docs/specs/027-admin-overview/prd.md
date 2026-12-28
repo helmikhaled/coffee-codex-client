@@ -26,8 +26,11 @@ The reasons are in [spec 027 of the service](https://github.com/helmikhaled/coff
 
 - **Maybe listed twice**: the other cafe is there with its distance and its exact spot, as two cafes with one name give the same search
   on Google Maps. Keep one of the two, or say that both are real. The one with more cups, or else the longer menu, is suggested.
-- **Not in "near me"**: correct the address, and the map is asked for its street again. Or press "I'm here now" at the cafe. The phone has
-  to be sure to within 100 m, and the page asks before it saves.
+- **Not in "near me"**: there are three ways to give it a spot. Each shows a pin on a small OpenStreetMap first, and saves after a yes.
+  - Paste its coordinates, copied by hand from another map.
+  - Press "I'm here now" at the cafe. The phone has to be sure to within 100 m.
+  - Correct the address. The pin is the middle of the street or building that was found. When nothing was, the page says why: the map
+    does not have that name, the street is too long, or the map did not answer. The address can still be saved without a spot.
 - **Any cafe**: it has closed, hide it, or show it again.
 
 Cafes from OpenStreetMap follow the map, so their address and spot are corrected there. The page has the link.

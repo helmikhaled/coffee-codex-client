@@ -97,63 +97,140 @@
       >
     </section>
   } @else {
-    <section aria-labelledby="address-heading" class="mt-8">
-      <h3 id="address-heading" class="text-xl font-semibold">Address and spot</h3>
+    <section aria-labelledby="spot-heading" class="mt-8">
+      <h3 id="spot-heading" class="text-xl font-semibold">Where is it?</h3>
       <p class="mt-1">
         {{
           !place.hasPosition
-            ? 'We do not know where it is, so it does not show for “near me”. It does show in search and in its area.'
+            ? 'We do not know its spot, so it does not show for “near me”. It does show in search and in its area.'
             : cafe.isStreetPosition
               ? 'It shows for “near me” by the middle of its street or building.'
               : 'It shows for “near me” by its exact spot.'
         }}
       </p>
-      <form class="mt-3" (submit)="$event.preventDefault(); saveAddress()">
-        <label class="field-label block">
-          Address
-          <input
-            #box
-            type="text"
-            maxlength="500"
-            autocomplete="off"
-            class="field"
-            [value]="address()"
-            (input)="address.set(box.value)"
-          />
-        </label>
+      @if (!draft() && cafe.latitude !== null && cafe.longitude !== null) {
+        <app-spot-map class="mt-3" [latitude]="cafe.latitude" [longitude]="cafe.longitude" />
+      }
+
+      <h4 class="mt-6 font-semibold">Paste its coordinates</h4>
+      <p class="text-soft">
+        Find the cafe on
+        <a
+          [href]="mapsUrl(place)"
+          target="_blank"
+          rel="noopener"
+          class="font-semibold text-ink underline underline-offset-4"
+          >Google Maps</a
+        >. On a computer, right-click its pin and click the two numbers to copy them. On a phone,
+        press and hold next to it, and copy the numbers from the search box.
+      </p>
+      <form class="mt-1 flex max-w-md gap-2" (submit)="$event.preventDefault(); showTyped()">
+        <label for="coordinates" class="sr-only">Coordinates</label>
+        <input
+          #numbers
+          id="coordinates"
+          type="text"
+          maxlength="100"
+          autocomplete="off"
+          placeholder="3.13012, 101.67123"
+          class="field !mt-0"
+          [value]="typed()"
+          (input)="typed.set(numbers.value)"
+        />
         <button
           type="submit"
-          class="btn-primary mt-4"
-          [disabled]="isSaving() || !address().trim() || address().trim() === place.address"
+          class="btn-outline shrink-0"
+          [disabled]="isSaving() || !typed().trim()"
         >
-          Save the address
+          Show it
         </button>
       </form>
+      @if (draft()?.from === 'typed') {
+        <ng-container [ngTemplateOutlet]="preview" />
+      }
 
-      <h4 class="mt-6 font-semibold">Are you at the cafe?</h4>
-      @if (here(); as spot) {
-        <p>
-          Found you, to within {{ round(spot.accuracy) }} m. Save this as the spot of
-          {{ place.name }}?
-          <a [href]="spotUrl(spot)" target="_blank" rel="noopener" class="text-link">Check it</a>
-        </p>
-        <div class="mt-2 flex flex-wrap gap-3">
+      <h4 class="mt-6 font-semibold">Or stand there</h4>
+      <button type="button" class="btn-outline mt-2" [disabled]="isSaving()" (click)="findHere()">
+        I’m here now
+      </button>
+      @if (draft()?.from === 'here') {
+        <ng-container [ngTemplateOutlet]="preview" />
+      }
+
+      <h4 class="mt-6 font-semibold">Or correct the address</h4>
+      <form
+        (submit)="$event.preventDefault(); hasExactSpot(cafe) ? saveAddress(false) : checkAddress()"
+      >
+        <label for="address" class="sr-only">Address</label>
+        <textarea
+          #box
+          id="address"
+          rows="2"
+          maxlength="500"
+          autocomplete="off"
+          class="field !h-auto py-2"
+          [value]="address()"
+          (input)="address.set(box.value); addressProblem.set(''); draft.set(null)"
+        ></textarea>
+        <button type="submit" class="btn-outline mt-3" [disabled]="isSaving() || !address().trim()">
+          {{ hasExactSpot(cafe) ? 'Save the address' : 'Check it on the map' }}
+        </button>
+      </form>
+      @if (addressProblem()) {
+        <p role="alert" class="problem">{{ addressProblem() }}</p>
+        @if (address().trim() !== place.address) {
           <button
             type="button"
-            class="btn-primary"
+            class="btn-outline mt-3"
             [disabled]="isSaving()"
-            (click)="saveHere(spot)"
+            (click)="saveAddress(false)"
           >
-            Yes, save it
+            Save only the address
           </button>
-          <button type="button" class="btn-outline" (click)="here.set(null)">No</button>
-        </div>
-      } @else {
-        <button type="button" class="btn-outline mt-2" [disabled]="isSaving()" (click)="findHere()">
-          I’m here now
-        </button>
+        }
+      }
+      @if (draft()?.from === 'address') {
+        <ng-container [ngTemplateOutlet]="preview" />
       }
     </section>
+
+    <ng-template #preview>
+      @if (draft(); as spot) {
+        <div role="group" aria-label="Check the spot" class="mt-4">
+          <app-spot-map [latitude]="spot.latitude" [longitude]="spot.longitude" />
+          <p class="mt-3 font-semibold">{{ spot.question }}</p>
+          <p class="flex flex-wrap gap-x-6">
+            <a [href]="spotUrl(spot)" target="_blank" rel="noopener" class="text-link"
+              >This pin on Google Maps</a
+            >
+            <a [href]="mapsUrl(place)" target="_blank" rel="noopener" class="text-link"
+              >The cafe on Google Maps</a
+            >
+          </p>
+          <div class="mt-2 flex flex-wrap gap-3">
+            <button
+              type="button"
+              class="btn-primary"
+              [disabled]="isSaving()"
+              (click)="spot.from === 'address' ? saveAddress(true) : saveSpot(spot)"
+            >
+              Yes, save it
+            </button>
+            @if (spot.from === 'address' && address().trim() !== place.address) {
+              <button
+                type="button"
+                class="btn-outline"
+                [disabled]="isSaving()"
+                (click)="saveAddress(false)"
+              >
+                No, save only the address
+              </button>
+            }
+            <button type="button" class="btn-outline" (click)="draft.set(null)">Cancel</button>
+          </div>
+        </div>
+      }
+    </ng-template>
   }
 
   <section aria-labelledby="status-heading" class="mt-8">

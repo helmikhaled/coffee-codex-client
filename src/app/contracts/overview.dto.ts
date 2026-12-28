@@ -42,6 +42,21 @@ export interface PlaceDetailDto {
   twins: PlaceTwinDto[];
 }
 
+/** What the map makes of an address. */
+export interface AddressCheckDto {
+  /** The middle of the street or building, or null when nothing was found. */
+  latitude: number | null;
+  longitude: number | null;
+  /** The name of that street or building. */
+  found: string | null;
+  /** Names that the map does not have in that area. */
+  unknown: string[];
+  /** Streets that are on the map, but whose middle says too little. */
+  tooLong: string[];
+  /** False when the map did not answer in time. */
+  hasAnswer: boolean;
+}
+
 export interface PlaceTwinDto {
   place: PlaceOverviewDto;
   latitude: number | null;
