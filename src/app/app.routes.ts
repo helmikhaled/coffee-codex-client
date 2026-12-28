@@ -110,6 +110,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/mod/overview-page').then((m) => m.OverviewPage),
       },
       {
+        path: 'overview/cafes/:id',
+        loadComponent: () =>
+          import('./features/mod/manage-place-page').then((m) => m.ManagePlacePage),
+      },
+      {
         path: 'recipes',
         loadComponent: () =>
           import('./features/mod/review-recipes-page').then((m) => m.ReviewRecipesPage),

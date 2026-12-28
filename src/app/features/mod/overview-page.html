@@ -91,6 +91,7 @@
               <ng-container [ngTemplateOutlet]="name" [ngTemplateOutletContext]="{ row }" />
               <p>{{ row.summary }}</p>
               <p class="text-sm text-soft">{{ row.dates }}</p>
+              <ng-container [ngTemplateOutlet]="manage" [ngTemplateOutletContext]="{ row }" />
             </li>
           }
         </ul>
@@ -125,6 +126,9 @@
                   >
                 </th>
               }
+              @if (!asked().isRecipes) {
+                <td></td>
+              }
             </tr>
           </thead>
           <tbody>
@@ -140,6 +144,11 @@
                     [class.whitespace-nowrap]="$index > 0"
                   >
                     {{ cell }}
+                  </td>
+                }
+                @if (row.manage) {
+                  <td class="py-2 text-right">
+                    <ng-container [ngTemplateOutlet]="manage" [ngTemplateOutletContext]="{ row }" />
                   </td>
                 }
               </tr>
@@ -178,5 +187,15 @@
     <p class="text-sm font-semibold text-rose-700 dark:text-rose-300">
       {{ row.reasons.join(', ') }}
     </p>
+  }
+</ng-template>
+
+<ng-template #manage let-row="row">
+  @if (row.manage) {
+    <a
+      [routerLink]="row.manage"
+      class="inline-flex min-h-11 items-center font-semibold underline underline-offset-4 lg:min-h-0"
+      >Manage<span class="sr-only"> {{ row.name }}</span></a
+    >
   }
 </ng-template>

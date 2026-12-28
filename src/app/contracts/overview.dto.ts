@@ -1,7 +1,6 @@
 /** Why a moderator may want to look at a cafe or a recipe. */
 export type Attention =
   | 'Reported'
-  | 'Hidden'
   | 'NoPosition'
   | 'OutsideKlangValley'
   | 'MaybeTwice'
@@ -13,6 +12,8 @@ export type PlaceColumn =
   'Name' | 'Area' | 'Drinks' | 'Cups' | 'Position' | 'Status' | 'Added' | 'Updated';
 export type RecipeColumn = 'Name' | 'Author' | 'Brews' | 'Status' | 'Added' | 'Updated';
 
+export type PlaceStatus = 'Active' | 'Pending' | 'Closed' | 'Hidden';
+
 export interface PlaceOverviewDto {
   id: string;
   name: string;
@@ -23,10 +24,31 @@ export interface PlaceOverviewDto {
   /** How many cups people logged there. */
   cups: number;
   hasPosition: boolean;
-  status: 'Active' | 'Pending' | 'Closed' | 'Hidden';
+  status: PlaceStatus;
   createdAt: string;
   updatedAt: string;
   attention: Attention[];
+}
+
+export interface PlaceDetailDto {
+  place: PlaceOverviewDto;
+  latitude: number | null;
+  longitude: number | null;
+  /** The position is only the middle of its street or building. */
+  isStreetPosition: boolean;
+  /** Null for a cafe that someone added. The others follow the map. */
+  osmId: string | null;
+  /** Cafes that may be the same one. */
+  twins: PlaceTwinDto[];
+}
+
+export interface PlaceTwinDto {
+  place: PlaceOverviewDto;
+  latitude: number | null;
+  longitude: number | null;
+  /** From the other cafe, when both have a position. */
+  metres: number | null;
+  isRoughly: boolean;
 }
 
 export interface RecipeOverviewDto {

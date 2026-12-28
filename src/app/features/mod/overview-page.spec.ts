@@ -88,8 +88,10 @@ describe('OverviewPage', () => {
       'Open',
       '27 Dec 2026',
       '28 Dec 2026',
+      'Manage Kopi One',
     ]);
-    expect(rows[1][0]).toContain('No position, Maybe listed twice');
+    expect(root().querySelector('td a')?.getAttribute('href')).toBe('/overview/cafes/Kopi%20One');
+    expect(rows[1][0]).toContain('Not in “near me”, Maybe listed twice');
     expect(root().querySelector('tbody a')?.getAttribute('href')).toBe(
       'https://www.google.com/maps/search/?api=1&query=Kopi%20One%2C%201%20Jalan%20Telawi',
     );

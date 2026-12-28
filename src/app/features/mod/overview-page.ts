@@ -1,10 +1,9 @@
-import { DecimalPipe, formatDate, NgTemplateOutlet } from '@angular/common';
+import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal } from '@angular/core';
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Params, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import {
-  Attention,
   PlaceColumn,
   PlaceOverviewDto,
   RecipeColumn,
@@ -13,6 +12,14 @@ import {
 import { Pager, toPage } from '../../layout/pager/pager';
 import { googleMapsUrl } from '../search/google-maps-url';
 import { OverviewApiService } from './overview-api.service';
+import {
+  attentionTexts,
+  count,
+  placeStatuses,
+  placeSummary,
+  toDate,
+  toDates,
+} from './overview-texts';
 
 interface Column<TKey> {
   key: TKey;
@@ -29,6 +36,8 @@ interface Row {
   /** A cafe opens on Google Maps, as it has no page here. */
   mapsUrl?: string;
   link?: string[];
+  /** Where moderators put a cafe right. */
+  manage?: string[];
   reasons: string[];
   /** The columns after the name. */
   cells: string[];
@@ -42,7 +51,7 @@ const placeColumns: Column<PlaceColumn>[] = [
   { key: 'Area', label: 'Area' },
   { key: 'Drinks', label: 'On menu', isNumber: true, isDescendingFirst: true },
   { key: 'Cups', label: 'Cups', isNumber: true, isDescendingFirst: true },
-  { key: 'Position', label: 'Position' },
+  { key: 'Position', label: 'Near me' },
   { key: 'Status', label: 'Status' },
   { key: 'Added', label: 'Added', isDescendingFirst: true },
   { key: 'Updated', label: 'Updated', isDescendingFirst: true },
@@ -57,24 +66,6 @@ const recipeColumns: Column<RecipeColumn>[] = [
   { key: 'Updated', label: 'Updated', isDescendingFirst: true },
 ];
 
-const reasons: Record<Attention, string> = {
-  Reported: 'Reported',
-  Hidden: 'Hidden',
-  NoPosition: 'No position',
-  OutsideKlangValley: 'Outside Klang Valley',
-  MaybeTwice: 'Maybe listed twice',
-  WaitsForApproval: 'Waits for approval',
-  NewPictures: 'New pictures to approve',
-  Changed: 'Changed by its author',
-};
-
-const placeStatuses: Record<PlaceOverviewDto['status'], string> = {
-  Active: 'Open',
-  Pending: 'Not confirmed',
-  Closed: 'Closed',
-  Hidden: 'Hidden',
-};
-
 const recipeStatuses: Record<RecipeOverviewDto['status'], string> = {
   Live: 'Live',
   Pending: 'Waiting',
@@ -82,7 +73,7 @@ const recipeStatuses: Record<RecipeOverviewDto['status'], string> = {
   Hidden: 'Hidden',
 };
 
-/** Every cafe and recipe in two lists, to see what needs work. It changes nothing. */
+/** Every cafe and recipe in two lists, to see what needs work. */
 @Component({
   selector: 'app-overview-page',
   imports: [DecimalPipe, NgTemplateOutlet, Pager, RouterLink],
@@ -190,27 +181,22 @@ interface Found {
 }
 
 function toPlaceRow(place: PlaceOverviewDto): Row {
-  const status = placeStatuses[place.status];
   return {
     id: place.id,
     name: place.name,
     mapsUrl: googleMapsUrl(place),
-    reasons: place.attention.map((reason) => reasons[reason]),
+    manage: ['cafes', place.id],
+    reasons: place.attention.map((reason) => attentionTexts[reason]),
     cells: [
       place.area,
       String(place.drinks),
       String(place.cups),
       place.hasPosition ? 'Yes' : 'No',
-      status,
+      placeStatuses[place.status],
       toDate(place.createdAt),
       toDate(place.updatedAt),
     ],
-    summary: [
-      place.area,
-      place.drinks ? `${count(place.drinks, 'drink')} on the menu` : 'no menu yet',
-      count(place.cups, 'cup'),
-      ...(place.status === 'Active' ? [] : [status.toLowerCase()]),
-    ].join(', '),
+    summary: placeSummary(place),
     dates: toDates(place),
   };
 }
@@ -223,7 +209,7 @@ function toRecipeRow(recipe: RecipeOverviewDto): Row {
     name: recipe.name,
     // Only a live recipe has a page. Moderators see the others in the form.
     link: recipe.status === 'Live' ? ['/r', recipe.id] : ['/brew', recipe.id, 'edit'],
-    reasons: recipe.attention.map((reason) => reasons[reason]),
+    reasons: recipe.attention.map((reason) => attentionTexts[reason]),
     cells: [
       author,
       String(recipe.brews),
@@ -234,17 +220,4 @@ function toRecipeRow(recipe: RecipeOverviewDto): Row {
     summary: [`By ${author}`, count(recipe.brews, 'brew'), status.toLowerCase()].join(', '),
     dates: toDates(recipe),
   };
-}
-
-function count(number: number, word: string): string {
-  return `${number} ${word}${number === 1 ? '' : 's'}`;
-}
-
-function toDate(date: string): string {
-  return formatDate(date, 'd MMM y', 'en-US');
-}
-
-function toDates({ createdAt, updatedAt }: { createdAt: string; updatedAt: string }): string {
-  const [added, updated] = [toDate(createdAt), toDate(updatedAt)];
-  return added === updated ? `Added ${added}` : `Added ${added}, updated ${updated}`;
 }
