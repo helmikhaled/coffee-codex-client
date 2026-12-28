@@ -291,7 +291,11 @@ function whyNotFound({ unknown, tooLong, hasAnswer }: AddressCheckDto): string {
   const names = (list: string[]) => list.map((name) => `“${name}”`).join(' or ');
   const reasons = [
     ...(unknown.length ? [`The map has no ${names(unknown)} in this area.`] : []),
-    ...(tooLong.length ? [`${names(tooLong)} is too long to say where on it the cafe is.`] : []),
+    ...(tooLong.length
+      ? [
+          `${names(tooLong)} is too long, or there is more than one, so the map cannot say where the cafe is.`,
+        ]
+      : []),
   ];
   return reasons.length
     ? `${reasons.join(' ')} Check the spelling, or use one of the two ways above.`
