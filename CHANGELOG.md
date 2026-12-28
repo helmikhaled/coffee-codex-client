@@ -2,6 +2,12 @@
 
 Versions follow [Semantic Versioning](https://semver.org/).
 
+## 1.1.0
+
+### Added
+
+- Admin starts with an overview of every cafe and recipe, to search, sort, and see what needs attention
+
 ## 1.0.4
 
 ### Fixed

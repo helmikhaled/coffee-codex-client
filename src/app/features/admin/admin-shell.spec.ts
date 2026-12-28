@@ -44,7 +44,7 @@ describe('AdminShell', () => {
   }
 
   it.each([
-    ['/admin', '/admin/recipes'],
+    ['/admin', '/admin/overview'],
     ['/mod', '/admin/recipes'],
     ['/mod/reports', '/admin/reports'],
     ['/mod/new-accounts', '/admin/new-accounts'],
@@ -53,11 +53,20 @@ describe('AdminShell', () => {
     const { url, tabs } = await open(from, true);
 
     expect(url).toBe(to);
-    expect(tabs).toEqual(['Recipes', 'Reports', 'New accounts', 'Menus', 'Cafes', 'People']);
+    expect(tabs).toEqual([
+      'Overview',
+      'Recipes',
+      'Reports',
+      'New accounts',
+      'Menus',
+      'Cafes',
+      'People',
+    ]);
   });
 
   it('should show moderators their own part only', async () => {
     expect((await open('/admin', false)).tabs).toEqual([
+      'Overview',
       'Recipes',
       'Reports',
       'New accounts',
