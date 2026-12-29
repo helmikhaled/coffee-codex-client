@@ -361,6 +361,7 @@ export const ms: Messages = {
     makeItIn: (minutes) => `Bancuh dalam ${count(minutes)} min`,
     findIt: 'Cari yang dekat',
     dose: (grams, out) => (out ? `Kopi, ${grams} g masuk dan ${out} g keluar` : `Kopi, ${grams} g`),
+    guide: (drink) => `Tentang ${drink.toLowerCase()}`,
     noRecipe: 'Belum ada resipi. Anda ada satu?',
     notFound: 'Kami tidak mengenali minuman itu.',
   },
