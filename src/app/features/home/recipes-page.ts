@@ -11,6 +11,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { I18nService } from '../../core/i18n/i18n.service';
+import { describePage } from '../../core/page/describe-page';
 import { RecipeListApiService } from './recipe-list-api.service';
 import {
   RECIPE_FILTER_CATEGORY_OPTIONS,
@@ -164,6 +165,11 @@ export class RecipesPage implements OnInit {
   );
   protected readonly isRandomLoading = signal(false);
   protected readonly randomFailed = signal(false);
+
+  constructor() {
+    describePage(() => ({ path: '/recipes', ...this.t().page.recipes }));
+  }
+
   ngOnInit(): void {
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((queryParams) => {
       void this.syncListingQueryFromRoute(queryParams);

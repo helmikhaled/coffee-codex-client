@@ -1,7 +1,9 @@
+import { DOCUMENT } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { I18nService } from '../../core/i18n/i18n.service';
+import { describePage } from '../../core/page/describe-page';
 import { AreaPick } from './area-pick';
 import { DrinkAnswer } from './drink-answer';
 import { DrinkGlass } from './drink-glass';
@@ -61,14 +63,16 @@ export class FindPage {
   protected readonly i18n = inject(I18nService);
   protected readonly t = this.i18n.t;
 
+  private readonly storage = inject(DOCUMENT).defaultView?.localStorage;
   /** The last drink someone looked for is remembered on this device. */
-  protected readonly slug = signal(localStorage.getItem(drinkKey) || firstDrink);
+  protected readonly slug = signal(this.storage?.getItem(drinkKey) || firstDrink);
   protected readonly label = computed(() => {
     const drink = this.store.found()?.drink;
     return this.i18n.drinkName(drink?.name ?? this.slug().replaceAll('-', ' '));
   });
 
   constructor() {
+    describePage(() => ({ path: '/', ...this.t().page.home }));
     effect(() => this.store.slug.set(this.slug()));
     // The remembered drink may have left the list.
     effect(() => {
@@ -80,7 +84,7 @@ export class FindPage {
   }
 
   protected choose(slug: string): void {
-    localStorage.setItem(drinkKey, slug);
+    this.storage?.setItem(drinkKey, slug);
     this.slug.set(slug);
   }
 

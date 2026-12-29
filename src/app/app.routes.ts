@@ -3,6 +3,8 @@ import { ActivatedRouteSnapshot, Router, Routes } from '@angular/router';
 import { adminRoleGuard, moderatorRoleGuard } from './core/auth/admin-role.guard';
 import { signedInGuard } from './core/auth/signed-in.guard';
 import { I18nService } from './core/i18n/i18n.service';
+import { Messages } from './core/i18n/messages.en';
+import { pageTitle } from './core/page/describe-page';
 import { FindPage } from './features/find/find-page';
 
 /** The recipe library was the home page. Links to it with a search or filter still work. */
@@ -12,6 +14,9 @@ const olderLibraryLinks = ({ queryParams, parent }: ActivatedRouteSnapshot) =>
         queryParams,
       })
     : true;
+
+/** The name in the tab. The pages for everyone describe themselves. */
+const titled = (words: (t: Messages) => string) => () => pageTitle(words(inject(I18nService).t()));
 
 /** Pages that exist in both languages: English at the root, Malay under /ms. */
 const pages: Routes = [
@@ -26,7 +31,12 @@ const pages: Routes = [
   },
   {
     path: 'search',
+    title: titled((t) => t.search.title),
     loadComponent: () => import('./features/search/search-page').then((m) => m.SearchPage),
+  },
+  {
+    path: 'drinks',
+    loadComponent: () => import('./features/find/drinks-page').then((m) => m.DrinksPage),
   },
   {
     path: 'drinks/:slug',
@@ -38,43 +48,52 @@ const pages: Routes = [
   },
   {
     path: 'add',
+    title: titled((t) => t.add.title),
     loadComponent: () => import('./features/cups/add-page').then((m) => m.AddPage),
   },
   {
     path: 'log',
+    title: titled((t) => t.log.title),
     loadComponent: () => import('./features/cups/log-page').then((m) => m.LogPage),
   },
   {
     path: 'add-place',
+    title: titled((t) => t.addPlace.title),
     loadComponent: () => import('./features/cups/add-place-page').then((m) => m.AddPlacePage),
     canActivate: [signedInGuard],
   },
   {
     path: 'brew/new',
+    title: titled((t) => t.brew.title),
     loadComponent: () => import('./features/brew/recipe-form-page').then((m) => m.RecipeFormPage),
     canActivate: [signedInGuard],
   },
   {
     path: 'brew/:id/edit',
+    title: titled((t) => t.recipe.edit),
     loadComponent: () => import('./features/brew/recipe-form-page').then((m) => m.RecipeFormPage),
     canActivate: [signedInGuard],
   },
   {
     path: 'my-list',
+    title: titled((t) => t.myList.title),
     loadComponent: () => import('./features/cups/my-list-page').then((m) => m.MyListPage),
   },
   {
     path: 'my-recipes',
+    title: titled((t) => t.myRecipes.title),
     loadComponent: () => import('./features/brew/my-recipes-page').then((m) => m.MyRecipesPage),
     canActivate: [signedInGuard],
   },
   {
     path: 'settings',
+    title: titled((t) => t.settings.title),
     loadComponent: () => import('./features/settings/settings-page').then((m) => m.SettingsPage),
     canActivate: [signedInGuard],
   },
   {
     path: 'sign-in',
+    title: titled((t) => t.nav.signIn),
     loadComponent: () => import('./features/sign-in/sign-in-page').then((m) => m.SignInPage),
   },
   {
@@ -101,6 +120,7 @@ export const routes: Routes = [
   },
   {
     path: 'admin',
+    title: titled((t) => t.account.admin),
     loadComponent: () => import('./features/admin/admin-shell').then((m) => m.AdminShell),
     canActivate: [moderatorRoleGuard],
     children: [
@@ -149,4 +169,8 @@ export const routes: Routes = [
   // The pages of moderators had addresses of their own.
   { path: 'mod', pathMatch: 'full', redirectTo: 'admin/recipes' },
   { path: 'mod/:page', redirectTo: 'admin/:page' },
+  {
+    path: '**',
+    loadComponent: () => import('./features/missing/missing-page').then((m) => m.MissingPage),
+  },
 ];

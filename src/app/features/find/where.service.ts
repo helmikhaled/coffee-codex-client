@@ -1,3 +1,4 @@
+import { DOCUMENT } from '@angular/common';
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { DrinkWhereDto } from '../../contracts/search-results.dto';
@@ -14,7 +15,8 @@ export class WhereService {
   private readonly catalogApi = inject(CatalogApiService);
   private readonly t = inject(I18nService).t;
 
-  readonly where = signal<DrinkWhereDto>({ area: localStorage.getItem(areaKey) || undefined });
+  private readonly storage = inject(DOCUMENT).defaultView?.localStorage;
+  readonly where = signal<DrinkWhereDto>({ area: this.storage?.getItem(areaKey) || undefined });
   readonly positionState = signal<'none' | 'finding' | 'failed'>('none');
   readonly areas = rxResource({ stream: () => this.catalogApi.getAreas() });
 
@@ -33,7 +35,7 @@ export class WhereService {
   });
 
   /** The area this person chose before, also while they look at another one from a link. */
-  readonly mine = signal(localStorage.getItem(areaKey) ?? '');
+  readonly mine = signal(this.storage?.getItem(areaKey) ?? '');
 
   /** Shows the area of a link that someone shared, without remembering it. */
   visit(area: string): void {
@@ -54,7 +56,7 @@ export class WhereService {
     }
 
     this.positionState.set('none');
-    localStorage.setItem(areaKey, choice);
+    this.storage?.setItem(areaKey, choice);
     this.mine.set(choice);
     this.where.set({ area: choice || undefined });
   }

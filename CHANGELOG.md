@@ -2,6 +2,18 @@
 
 Versions follow [Semantic Versioning](https://semver.org/).
 
+## 1.2.0
+
+### Added
+
+- Search engines and AI tools can read every drink and recipe, each with its own title and description
+- All drinks on one page, from the footer
+- A page for an address that does not exist
+
+### Changed
+
+- Pages show their words sooner, before the app has loaded
+
 ## 1.1.1
 
 ### Fixed

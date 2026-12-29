@@ -97,7 +97,7 @@ docs/
   architecture.md   how the app is put together
   specs/            one folder for each feature
 src/app/            contracts, core, features, layout, shared
-tools/              previews of links, icons and backgrounds
+tools/              finished pages, icons and backgrounds
 
 ```
 

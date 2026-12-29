@@ -9,7 +9,7 @@ on:
     branches:
       - main
   schedule:
-    # Every night at 3:17 in Malaysia, so that link previews know the recipes that were added or removed.
+    # Every night at 3:17 in Malaysia, so that the finished pages know the recipes and cafes that were added or removed.
     - cron: '17 19 * * *'
 
 jobs:
