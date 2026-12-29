@@ -33,6 +33,42 @@ export const ms: Messages = {
     about: 'Tentang kami',
     manifesto: 'Pegangan kami',
     privacy: 'Privasi anda',
+    drinks: 'Semua minuman',
+  },
+  page: {
+    home: {
+      title: 'Kopi terbaik di Lembah Klang, minuman demi minuman',
+      description:
+        'Cawan terbaik berdekatan anda, dinilai oleh orang yang meminumnya, dan cara membuatnya di rumah.',
+    },
+    recipes: {
+      title: 'Resipi kopi untuk dibuat di rumah',
+      description:
+        'Resipi kopi langkah demi langkah, dengan gram, masa dan foto. Dinilai oleh orang yang membancuhnya.',
+    },
+    drinks: {
+      title: 'Setiap kopi, matcha dan teh yang kami nilai',
+      description:
+        'Apa itu setiap minuman, di mana boleh diminum di Lembah Klang, dan cara membuatnya di rumah.',
+    },
+    drink: (drink) => `${drink} terbaik di Lembah Klang`,
+    drinkHelp: (about) =>
+      `${about}Di mana boleh diminum di Lembah Klang, dinilai oleh orang yang meminumnya, dan cara membuatnya di rumah.`,
+    recipe: (title, author, minutes) =>
+      `Resipi ${title} oleh ${author}${minutes ? `, ${count(minutes)} min` : ''}`,
+    missing: 'Halaman ini tidak wujud.',
+    missingHelp: 'Pautan itu mungkin lama atau tidak lengkap.',
+  },
+  drinks: {
+    title: 'Anda mahu minum apa?',
+    category: {
+      EspressoMilk: 'Espresso dan susu',
+      Black: 'Hitam',
+      Kopitiam: 'Kopitiam',
+      Matcha: 'Matcha',
+      Tea: 'Teh',
+      Other: 'Bukan kopi',
+    },
   },
   search: {
     ratings: (raters) =>

@@ -1,5 +1,5 @@
-import { DOCUMENT } from '@angular/common';
-import { computed, inject, Injectable, signal } from '@angular/core';
+import { DOCUMENT, isPlatformBrowser } from '@angular/common';
+import { computed, inject, Injectable, PLATFORM_ID, signal } from '@angular/core';
 import { Router, UrlTree } from '@angular/router';
 import type { User } from '@auth0/auth0-spa-js';
 import { from, Observable, of } from 'rxjs';
@@ -13,6 +13,7 @@ export type SignInWay = 'email' | 'other';
 export class AuthFacade {
   private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
+  private readonly isInBrowser = isPlatformBrowser(inject(PLATFORM_ID));
   private readonly loadClient = inject(LOAD_AUTH_CLIENT);
   private readonly authConfigured = hasAuthProviderConfiguration(environment.auth);
   private loadedClient?: Promise<AuthClient>;
@@ -112,6 +113,11 @@ export class AuthFacade {
   }
 
   private async start(): Promise<void> {
+    // Nobody is signed in while pages are made during the build.
+    if (!this.isInBrowser) {
+      return;
+    }
+
     const query = new URLSearchParams(this.document.location?.search);
     const isReturning = query.has('state') && (query.has('code') || query.has('error'));
     if (!this.authConfigured || !(isReturning || this.wasSignedIn())) {

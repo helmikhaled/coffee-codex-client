@@ -32,6 +32,43 @@ export const en = {
     about: 'About',
     manifesto: 'What we believe',
     privacy: 'Your privacy',
+    drinks: 'All drinks',
+  },
+  /** Titles and descriptions for search engines, AI tools and chat apps. */
+  page: {
+    home: {
+      title: 'Best coffee in Klang Valley, drink by drink',
+      description:
+        'The best cup near you, ranked by the people who drink it, and how to make it at home.',
+    },
+    recipes: {
+      title: 'Coffee recipes to make at home',
+      description:
+        'Coffee recipes, step by step, with grams, time and photos. Ranked by the people who brewed them.',
+    },
+    drinks: {
+      title: 'Every coffee, matcha and tea we rank',
+      description:
+        'What each drink is, where to have it in Klang Valley, and how to make it at home.',
+    },
+    drink: (drink: string) => `Best ${drink} in Klang Valley`,
+    drinkHelp: (about: string) =>
+      `${about}Where to have it in Klang Valley, ranked by the people who drink it, and how to make it at home.`,
+    recipe: (title: string, author: string, minutes: number) =>
+      `${title} recipe by ${author}${minutes ? `, ${count(minutes)} min` : ''}`,
+    missing: 'This page does not exist.',
+    missingHelp: 'The link may be old or incomplete.',
+  },
+  drinks: {
+    title: 'What will you drink?',
+    category: {
+      EspressoMilk: 'Espresso and milk',
+      Black: 'Black',
+      Kopitiam: 'Kopitiam',
+      Matcha: 'Matcha',
+      Tea: 'Tea',
+      Other: 'Not coffee',
+    },
   },
   search: {
     ratings: (raters: number) =>

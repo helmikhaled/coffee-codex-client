@@ -1,5 +1,13 @@
-import { DOCUMENT } from '@angular/common';
-import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
+import { DOCUMENT, isPlatformBrowser } from '@angular/common';
+import {
+  computed,
+  effect,
+  inject,
+  Injectable,
+  PLATFORM_ID,
+  signal,
+  untracked,
+} from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
 import { filter, map } from 'rxjs';
@@ -28,6 +36,7 @@ const malayPrefix = /^\/ms(?=\/|\?|#|$)/;
 export class I18nService {
   private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
+  private readonly isInBrowser = isPlatformBrowser(inject(PLATFORM_ID));
 
   private readonly url = toSignal(
     this.router.events.pipe(
@@ -78,8 +87,12 @@ export class I18nService {
     return Number.isInteger(value) ? String(value) : value.toFixed(2);
   }
 
-  /** Such as "5 minutes ago". */
+  /** Such as "5 minutes ago". A page that is made during the build stays a day, so it gets the date. */
   ago(date: string): string {
+    if (!this.isInBrowser) {
+      return new Intl.DateTimeFormat(this.locale(), { dateStyle: 'long' }).format(new Date(date));
+    }
+
     const minutes = Math.max(0, Math.round((Date.now() - Date.parse(date)) / 60000));
     const [value, unit] =
       minutes < 60

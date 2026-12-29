@@ -11,12 +11,14 @@ import {
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { I18nService } from '../../core/i18n/i18n.service';
+import { describePage, shorten } from '../../core/page/describe-page';
 import { UserFacade } from '../../core/user/user.facade';
 import { DrinkCafes } from '../find/drink-cafes';
 import { tintPage } from '../find/page-tint';
 import { ReportLink } from '../reports/report-link';
 import { ShareLink } from '../share/share-link';
 import { firstRecipeDrinks } from './first-recipes';
+import { recipeData } from './recipe-data';
 import { RecipeBrewSpecs } from './recipe-brew-specs';
 import { RecipeHeroMedia } from './recipe-hero-media';
 import { RecipeIngredients } from './recipe-ingredients';
@@ -197,6 +199,24 @@ export class RecipePage {
   );
 
   constructor() {
+    describePage(() => {
+      const recipe = this.store.recipe();
+      if (!recipe) {
+        return this.store.notFound() ? null : undefined;
+      }
+
+      return {
+        path: `/r/${encodeURIComponent(recipe.id)}`,
+        title: this.t().page.recipe(
+          recipe.title,
+          recipe.author.name,
+          recipe.brewSpecs.timeInMinutes,
+        ),
+        description: shorten(recipe.description),
+        image: recipe.images.length ? { url: recipe.images[0].url } : null,
+        data: (address) => recipeData(recipe, address),
+      };
+    });
     // The background of our own photos, so that they have no edge.
     tintPage(() => '#efdbe6');
     effect(() => {

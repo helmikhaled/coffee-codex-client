@@ -1,5 +1,6 @@
 {
-    "navigationFallback": {
-        "rewrite": "/index.html"
-    }
+  "navigationFallback": {
+    "rewrite": "/index.csr.html",
+    "exclude": ["/*.{js,css,map,txt,xml,json,ico,png,svg,jpg,webp,html}"]
+  }
 }

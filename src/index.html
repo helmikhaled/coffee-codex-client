@@ -4,14 +4,17 @@
     <meta charset="utf-8" />
     <title>Coffee Codex</title>
     <base href="/" />
-    <!-- preview: tools/write-previews.mjs puts the words and picture of a page here -->
+    <!-- preview: for pages without words of their own, which stay out of search engines. See describe-page.ts -->
+    <meta data-page name="robots" content="noindex" />
     <meta
+      data-page
       name="description"
       content="The best cup near you, ranked by the people who drink it, and how to make it at home."
     />
-    <meta property="og:site_name" content="Coffee Codex" />
-    <meta property="og:title" content="Coffee Codex" />
+    <meta data-page property="og:site_name" content="Coffee Codex" />
+    <meta data-page property="og:title" content="Coffee Codex" />
     <meta
+      data-page
       property="og:description"
       content="The best cup near you, ranked by the people who drink it, and how to make it at home."
     />
@@ -35,6 +38,25 @@
       href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
+    <script>
+      // Before anything shows: the dark look, and no ready-made answer to people who asked for something else.
+      try {
+        const root = document.documentElement;
+        const look = localStorage.getItem('coffee-codex-theme');
+        if (look ? look === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches) {
+          root.classList.add('dark');
+          root.style.colorScheme = 'dark';
+        }
+        const isHome = /^\/(ms\/?)?$/.test(location.pathname);
+        const hasChoice = ['drink', 'area'].some((name) =>
+          localStorage.getItem(`coffee-codex-${name}`),
+        );
+        const asks = /[?&](code|error|search|category|tag|page|show)=/.test(location.search);
+        if (asks || (isHome && hasChoice)) {
+          root.classList.add('is-changing');
+        }
+      } catch {}
+    </script>
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-0HLVYX86TY"></script>
     <script>
       window.dataLayer = window.dataLayer || [];

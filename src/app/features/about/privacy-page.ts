@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { RouterLink } from '@angular/router';
 import { environment } from '../../../environments/environment';
 import { I18nService } from '../../core/i18n/i18n.service';
+import { describePage, shorten } from '../../core/page/describe-page';
 import { privacy } from './privacy';
 
 /** What we keep about people, in plain words. */
@@ -43,4 +44,12 @@ export class PrivacyPage {
   protected readonly i18n = inject(I18nService);
   protected readonly words = computed(() => privacy[this.i18n.locale()]);
   protected readonly email = environment.contactEmail;
+
+  constructor() {
+    describePage(() => ({
+      path: '/privacy',
+      title: this.words().title,
+      description: shorten(this.words().intro),
+    }));
+  }
 }

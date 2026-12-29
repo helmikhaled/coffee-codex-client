@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, input, output, PLATFORM_ID, signal, untracked } from '@angular/core';
 import { GlassLook, GlassShape, glassShapes, Pour } from './glass-look';
 
 const table = 440;
@@ -192,7 +193,8 @@ export class DrinkGlass {
   protected startX: number | null = null;
 
   private readonly frame = signal<Frame>({ look: emptyLook, from: emptyLook.pours[0], to: emptyLook.pours[0], progress: 1, isDone: false });
-  private request = 0;
+  private readonly isInBrowser = isPlatformBrowser(inject(PLATFORM_ID));
+  private request?: number;
 
   constructor() {
     let last: { look: GlassLook; step: number } | null = null;
@@ -207,7 +209,7 @@ export class DrinkGlass {
       last = { look, step };
       untracked(() => this.pour(look, path));
     });
-    inject(DestroyRef).onDestroy(() => cancelAnimationFrame(this.request));
+    inject(DestroyRef).onDestroy(() => this.stopPouring());
   }
 
   protected url(part: string): string {
@@ -222,9 +224,15 @@ export class DrinkGlass {
     }
   }
 
+  private stopPouring(): void {
+    if (this.request !== undefined) {
+      cancelAnimationFrame(this.request);
+    }
+  }
+
   private pour(look: GlassLook, path: readonly Pour[]): void {
-    cancelAnimationFrame(this.request);
-    const isStill = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? true;
+    this.stopPouring();
+    const isStill = this.isInBrowser && (globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? true);
     const parts = path
       .slice(1)
       .map((to, index) => ({ from: path[index], to, ml: growth(path[index], to).reduce((sum, ml) => sum + ml, 0) }))
@@ -232,6 +240,12 @@ export class DrinkGlass {
     const end: Frame = { look, from: path.at(-2)!, to: path.at(-1)!, progress: 1, isDone: path.at(-1) === look.pours.at(-1) && look !== emptyLook };
     if (isStill || !parts.length) {
       this.frame.set(end);
+      return;
+    }
+
+    // A page that is made during the build has the empty glass, and the app pours it.
+    if (!this.isInBrowser) {
+      this.frame.set({ ...parts[0], look, progress: 0, isDone: false });
       return;
     }
 

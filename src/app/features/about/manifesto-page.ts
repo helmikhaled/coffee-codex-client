@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { I18nService } from '../../core/i18n/i18n.service';
+import { describePage, shorten } from '../../core/page/describe-page';
 import { DrinkGlass } from '../find/drink-glass';
 import { glassLook } from '../find/glass-look';
 import { tintPage } from '../find/page-tint';
@@ -88,6 +89,11 @@ export class ManifestoPage {
   protected readonly look = glassLook(drink, null);
 
   constructor() {
+    describePage(() => ({
+      path: '/manifesto',
+      title: this.words().title,
+      description: shorten(this.words().intro[1]),
+    }));
     tintPage(() => drink.slug);
   }
 }

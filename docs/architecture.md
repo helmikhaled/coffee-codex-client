@@ -58,8 +58,10 @@ Every public page also exists in Malay under `/ms`. Admin is in English only.
 - **Glasses.** [drink-glass.ts](../src/app/features/find/drink-glass.ts) draws each drink as SVG from a few numbers in
   [drink-styles.ts](../src/app/features/find/drink-styles.ts). They stay sharp, need no download, and can follow a recipe.
 - **Pictures of cups** are drawn on the device and handed to its share menu. They are never sent to us.
-- **Link previews.** Chat apps do not run the app. After each build,
-  [write-previews.mjs](../tools/write-previews.mjs) writes a copy of `index.html` for each drink, area and recipe.
+- **Finished pages.** Search engines, AI tools and chat apps may not run the app, so the build makes the pages for everyone, listed in
+  [app.routes.server.ts](../src/app/app.routes.server.ts). [finish-pages.mjs](../tools/finish-pages.mjs) adds link previews for drinks near an
+  area and the list for search engines. In the browser, [ready-page.ts](../src/app/core/page/ready-page.ts) keeps the finished page on the screen
+  until the app has loaded. Every other page is made in the browser and stays out of search engines.
 - **Texts.** English comes with the app, Malay loads when someone opens a Malay page.
 
 ## What stays on the device
@@ -85,10 +87,10 @@ A position is asked for only after choosing "Near me", and is never kept.
 
 - **The sign-in is kept in the storage of the browser.** A script from someone else on our pages could read it. The only one is the
   Google Analytics that was there before.
-- **Search engines see little.** The previews have a title and a description, but the page itself is made in the browser.
+- **Finished pages can be a day old** for tools that do not run the app. People see what is true now.
 - **The ranking rules exist twice**, here and in the API. A change has to be made in both.
 
 ## Where it runs
 
 Azure Static Web Apps serves the files. A push to `main` runs the tests, works out the version and deploys. The same build runs every
-night, so that previews know new recipes.
+night, so that the finished pages know new recipes and cafes.

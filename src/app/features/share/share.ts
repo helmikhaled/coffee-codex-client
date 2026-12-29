@@ -3,7 +3,7 @@ export type Shared = 'drink' | 'recipe' | 'cup';
 
 /** Phones and tablets have a share menu with the person's own apps. Elsewhere the link is copied. */
 export function hasShareMenu(): boolean {
-  return !!navigator.share && !!globalThis.matchMedia?.('(pointer: coarse)').matches;
+  return !!globalThis.navigator?.share && !!globalThis.matchMedia?.('(pointer: coarse)').matches;
 }
 
 export function shareUrl(path: string, shared: Shared): string {

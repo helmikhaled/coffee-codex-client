@@ -1,8 +1,10 @@
+import { isPlatformBrowser } from '@angular/common';
 import {
   DestroyRef,
   DOCUMENT,
   EnvironmentProviders,
   inject,
+  PLATFORM_ID,
   provideEnvironmentInitializer,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -24,7 +26,7 @@ export function provideStartAtTheTop(): EnvironmentProviders {
   return provideEnvironmentInitializer(() => {
     const router = inject(Router);
     const view = inject(DOCUMENT).defaultView;
-    if (!view) {
+    if (!view || !isPlatformBrowser(inject(PLATFORM_ID))) {
       return;
     }
 

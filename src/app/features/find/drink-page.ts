@@ -1,7 +1,9 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, linkedSignal, untracked } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { environment } from '../../../environments/environment';
 import { I18nService } from '../../core/i18n/i18n.service';
+import { describePage, shorten } from '../../core/page/describe-page';
 import { AreaPick } from './area-pick';
 import { DrinkAnswer } from './drink-answer';
 import { DrinkGlass } from './drink-glass';
@@ -155,6 +157,22 @@ export class DrinkPage {
   });
 
   constructor() {
+    describePage(() => {
+      const found = this.store.found();
+      if (!found) {
+        return this.isMissing() ? null : undefined;
+      }
+
+      const { slug, name } = found.drink;
+      const locale = this.i18n.locale();
+      const about = found.about?.[locale];
+      return {
+        path: `/drinks/${slug}`,
+        title: this.t().page.drink(name),
+        description: shorten(this.t().page.drinkHelp(about ? `${about.replace(/\.$/, '')}. ` : '')),
+        image: { url: `${environment.apiBaseUrl.replace(/\/+$/, '')}/share/${locale}/drinks/${slug}/all.jpg`, width: 1200, height: 630 },
+      };
+    });
     effect(() => {
       const area = this.area();
       if (area) {
