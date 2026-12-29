@@ -8,4 +8,4 @@
 - [x] Keep private and unknown pages out of search engines
 - [x] Give each page in the list the day it changed
 - [x] Check the pages without JavaScript, and the change to the app on phone and desktop
-- [ ] Check a recipe with Google's test for rich results once it is live
+- [x] Check a recipe with Google's test for rich results once it is live

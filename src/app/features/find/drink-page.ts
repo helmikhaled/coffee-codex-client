@@ -7,6 +7,8 @@ import { describePage, shorten } from '../../core/page/describe-page';
 import { AreaPick } from './area-pick';
 import { DrinkAnswer } from './drink-answer';
 import { DrinkGlass } from './drink-glass';
+import { DrinkGuide } from './drink-guide';
+import { drinkGuides } from './drink-guides';
 import { DrinkPick } from './drink-pick';
 import { GlassSteps } from './glass-steps';
 import { DrinkStore } from './drink.store';
@@ -16,7 +18,7 @@ import { nearMe, WhereService } from './where.service';
 /** One drink: where to have it, and how to make it. */
 @Component({
   selector: 'app-drink-page',
-  imports: [RouterLink, AreaPick, DrinkAnswer, DrinkGlass, DrinkPick, GlassSteps, ShareLink],
+  imports: [RouterLink, AreaPick, DrinkAnswer, DrinkGlass, DrinkGuide, DrinkPick, GlassSteps, ShareLink],
   providers: [DrinkStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block text-[1.0625rem] leading-[1.45]' },
@@ -109,6 +111,9 @@ import { nearMe, WhereService } from './where.service';
           }
         </section>
       </div>
+      @if (guide(); as answers) {
+        <app-drink-guide [name]="title()" [answers]="answers" />
+      }
     }
   `,
 })
@@ -128,6 +133,8 @@ export class DrinkPage {
   /** The step that is poured, or null for the finished drink. */
   protected readonly step = linkedSignal<string, number | null>({ source: () => this.slug(), computation: () => null });
   protected readonly title = computed(() => this.capital(this.i18n.drinkName(this.store.found()?.drink.name ?? this.slug().replaceAll('-', ' '))));
+  /** The guides are in English only for now. */
+  protected readonly guide = computed(() => (this.i18n.locale() === 'en' ? drinkGuides[this.store.found()?.drink.slug ?? ''] : undefined));
   protected readonly isMissing = computed(() => {
     const error = this.store.places.error();
     return error instanceof HttpErrorResponse && error.status === 404;

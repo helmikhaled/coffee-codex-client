@@ -72,7 +72,7 @@ export const drinkStyles: Record<string, DrinkStyle> = {
   'latte': { glass: 'cup', tint: '#d9dfe6', kind: 'blended', base: '#cb9a6c', top: '#f7ecdd', foam: 0.17 },
   'cappuccino': { glass: 'wideCup', tint: '#e5ddd9', kind: 'blended', base: '#b9804f', top: '#fbf3e8', foam: 0.38, topping: 'powder' },
   'mocha': { glass: 'cup', tint: '#e6d5cf', kind: 'blended', base: '#7c4a30', top: '#f3e3d3', foam: 0.14, sunk: ['#33150c', '#54291a'], topping: 'powder' },
-  'dirty-latte': { glass: 'tumbler', tint: '#d5e0e7', kind: 'layered', base: milk, top: espresso, mix: '#b26a34', ice: 2 },
+  'dirty-latte': { glass: 'tumbler', tint: '#d5e0e7', kind: 'layered', base: milk, top: espresso, mix: '#b26a34' },
   'spanish-latte': { glass: 'tumbler', tint: '#f0dfc0', kind: 'layered', base: '#f5e8d8', top: '#4a2110', mix: '#b5774a', sunk: ['#ecd091', '#f0dcb0'], ice: 2 },
   'caramel-macchiato': { glass: 'tumbler', tint: '#f0d9b8', kind: 'layered', base: '#f6eadb', top: '#5a2c14', mix: '#b97a41', sunk: ['#bd6f1d', '#dfa95f'], ice: 2 },
   'affogato': { glass: 'small', tint: '#efe0c6', kind: 'layered', base: '#f8ebcf', top: espresso, mix: '#b97a41', topping: 'scoop' },

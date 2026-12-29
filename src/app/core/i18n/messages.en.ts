@@ -358,6 +358,7 @@ export const en = {
     findIt: 'Find it nearby',
     dose: (grams: number, out: number | null) =>
       out ? `Coffee, ${grams} g in and ${out} g out` : `Coffee, ${grams} g`,
+    guide: (drink: string) => `About the ${drink.toLowerCase()}`,
     noRecipe: 'No recipe for it yet. Do you have one?',
     notFound: 'We do not know that drink.',
   },

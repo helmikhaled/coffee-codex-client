@@ -2,6 +2,16 @@
 
 Versions follow [Semantic Versioning](https://semver.org/).
 
+## 1.3.0
+
+### Added
+
+- Answers to common questions on the pages of Flat White, Latte, Cappuccino, Piccolo and Dirty Latte, in English
+
+### Changed
+
+- The glass of a Dirty Latte has no ice
+
 ## 1.2.0
 
 ### Added

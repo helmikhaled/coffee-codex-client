@@ -29,6 +29,7 @@ describe('DrinkPage', () => {
           [
             { path: 'drinks/:slug', component: DrinkPage },
             { path: 'drinks/:slug/near/:area', component: DrinkPage },
+            { path: 'ms/drinks/:slug', component: DrinkPage },
           ], withComponentInputBinding()),
         { provide: CupsFacade, useValue: signedIn() },
       ],
@@ -65,6 +66,31 @@ describe('DrinkPage', () => {
     await settle();
     expect(root().querySelector('a[href="/brew/new"]')).not.toBeNull();
     expect(root().querySelector('svg text')).toBeNull();
+  });
+
+  it('should answer questions about a drink that has a guide, in English only', async () => {
+    places().flush(found([]));
+    await settle();
+    expect(root().querySelector('app-drink-guide')).toBeNull();
+
+    await harness.navigateByUrl('/drinks/flat-white');
+    await settle();
+    const answer = found([]);
+    const flatWhite = async () => {
+      http
+        .expectOne((request) => request.url.endsWith('/drinks/flat-white/places'))
+        .flush({ ...answer, drink: { ...answer.drink, slug: 'flat-white', name: 'Flat White' } });
+      await settle();
+    };
+    await flatWhite();
+    expect(root().querySelector('app-drink-guide h2')?.textContent).toContain('About the flat white');
+    expect(root().querySelector('app-drink-guide')?.textContent).toContain('Flat white or latte?');
+
+    await harness.navigateByUrl('/ms/drinks/flat-white');
+    await settle();
+    answerLists(http);
+    await flatWhite();
+    expect(root().querySelector('app-drink-guide')).toBeNull();
   });
 
   it('should say when it does not know the drink', async () => {
