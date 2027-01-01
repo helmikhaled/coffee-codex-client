@@ -21,7 +21,7 @@ const en = {
     {
       title: 'What others see',
       lines: [
-        'Scores and usual prices from 3 or more people together, and how many people had a drink at a cafe or say that it is served there. The home page may show that someone had a drink at a cafe, never who. Keep a cup private and it does not show there.',
+        'Scores and usual prices from 3 or more people together, and how many people had a drink at a cafe or say that it is served there. The home page may show that someone had a drink at a cafe, with a drink that is not on our list as they typed it, but never who. Keep a cup private and it does not show there.',
         'A recipe that you share shows your name and picture. Your notes, your prices, your list and the photos of your cups are only for you.',
         'When you report something, moderators see what you wrote, not who you are. When most people behind a score are new, moderators see their names, when they joined and how many cups they logged, but not the scores they gave.',
       ],
@@ -83,7 +83,7 @@ const ms: typeof en = {
     {
       title: 'Apa yang orang lain nampak',
       lines: [
-        'Skor dan harga biasa daripada 3 orang atau lebih secara bersama, serta bilangan orang yang pernah minum sesuatu di sebuah kafe atau berkata ia ada di situ. Halaman utama mungkin memaparkan bahawa seseorang minum sesuatu di sebuah kafe, tetapi bukan siapa orangnya. Catatan yang anda jadikan peribadi tidak dipaparkan di situ.',
+        'Skor dan harga biasa daripada 3 orang atau lebih secara bersama, serta bilangan orang yang pernah minum sesuatu di sebuah kafe atau berkata ia ada di situ. Halaman utama mungkin memaparkan bahawa seseorang minum sesuatu di sebuah kafe, dan minuman yang tiada dalam senarai kami seperti yang ditaip, tetapi bukan siapa orangnya. Catatan yang anda jadikan peribadi tidak dipaparkan di situ.',
         'Resipi yang anda kongsi memaparkan nama dan gambar anda. Nota, harga, senarai dan gambar cawan anda hanya untuk anda.',
         'Apabila anda melaporkan sesuatu, moderator nampak apa yang anda tulis, bukan siapa anda. Apabila kebanyakan orang di sebalik sesuatu skor masih baharu, moderator nampak nama mereka, bila mereka menyertai dan berapa cawan yang mereka catat, tetapi bukan skor yang mereka beri.',
       ],

@@ -39,12 +39,18 @@ export class MyListPage {
   protected readonly categories = computed(() => [
     ...new Set((this.cups.hasValue() ? this.cups.value() : []).map(categoryOf)),
   ]);
+  protected readonly orders = ['best', 'newest'] as const;
+  protected readonly order = signal<(typeof this.orders)[number]>('best');
   private readonly found = computed(() => {
     const cups = this.cups.hasValue() ? this.cups.value() : [];
     const category = this.category();
-    return category && this.categories().includes(category)
-      ? cups.filter((cup) => categoryOf(cup) === category)
-      : cups;
+    const found =
+      category && this.categories().includes(category)
+        ? cups.filter((cup) => categoryOf(cup) === category)
+        : cups;
+    return this.order() === 'best'
+      ? found
+      : [...found].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
   });
   protected readonly list = paged(this.found, 10);
 
@@ -69,6 +75,15 @@ export class MyListPage {
 
   protected choose(category: ListCategory | null): void {
     this.category.set(category);
+    this.toFirstPage();
+  }
+
+  protected sortBy(order: (typeof this.orders)[number]): void {
+    this.order.set(order);
+    this.toFirstPage();
+  }
+
+  private toFirstPage(): void {
     void this.router.navigate([], {
       relativeTo: this.route,
       queryParams: { page: null },

@@ -1,6 +1,13 @@
 import { DOCUMENT } from '@angular/common';
 import { computed, inject, Injectable, signal } from '@angular/core';
-import { CupDto, GuestCupDto, LogCupResultDto, NewCup, Reaction } from '../../contracts/cups.dto';
+import {
+  ComparisonAnswerDto,
+  CupDto,
+  GuestCupDto,
+  LogCupResultDto,
+  NewCup,
+  Reaction,
+} from '../../contracts/cups.dto';
 import { simplify } from './simplify';
 import { placeCup, scoreCup } from './cup-ranking';
 
@@ -36,7 +43,6 @@ export class GuestCupsService {
     });
   });
 
-  /** Asks for a comparison, or saves the cup when its place on the list is known. */
   log(cup: NewCup): LogCupResultDto {
     // Another tab may have changed the list.
     this.stored.set(this.read());
@@ -45,25 +51,9 @@ export class GuestCupsService {
       throw new GuestListFullError();
     }
 
-    const band = others.filter((other) => other.reaction === cup.reaction);
-    const step = placeCup(
-      band.map((other) => other.id),
-      cup.comparisons,
-    );
-    if (step.position === null) {
-      const compareWith = this.cups().find((other) => other.id === step.compareWith) ?? null;
-      return {
-        compareWith,
-        acceptedComparisons: step.accepted,
-        saved: null,
-        listCount: others.length,
-      };
-    }
-
     const { place, drink, recipe } = cup.subject;
-    const id = crypto.randomUUID();
-    band.splice(step.position, 0, {
-      id,
+    return this.put(others, {
+      id: crypto.randomUUID(),
       placeId: place?.id ?? null,
       place: place?.name ?? null,
       area: place?.area ?? null,
@@ -80,17 +70,45 @@ export class GuestCupsService {
       price: null,
       photoId: null,
     });
+  }
+
+  /** Moves a cup to where the answers put it. */
+  compare(id: string, answers: readonly ComparisonAnswerDto[]): LogCupResultDto {
+    const cups = this.read();
+    const cup = cups.find((other) => other.id === id);
+    if (!cup) {
+      throw new Error('This cup is not on the list any more.');
+    }
+
+    return this.put(
+      cups.filter((other) => other !== cup),
+      cup,
+      answers,
+    );
+  }
+
+  private put(
+    others: readonly StoredCup[],
+    cup: StoredCup,
+    answers: readonly ComparisonAnswerDto[] = [],
+  ): LogCupResultDto {
+    const band = others.filter((other) => other.reaction === cup.reaction);
+    const step = placeCup(
+      band.map((other) => other.id),
+      answers,
+    );
+    band.splice(step.position, 0, cup);
     this.write(
       reactions.flatMap((reaction) =>
         reaction === cup.reaction ? band : others.filter((other) => other.reaction === reaction),
       ),
     );
 
-    const saved = this.cups().find((other) => other.id === id) ?? null;
+    const find = (id: string | null) => this.cups().find((other) => other.id === id);
     return {
-      compareWith: null,
+      compareWith: find(step.compareWith) ?? null,
       acceptedComparisons: step.accepted,
-      saved,
+      saved: find(cup.id)!,
       listCount: this.count(),
     };
   }

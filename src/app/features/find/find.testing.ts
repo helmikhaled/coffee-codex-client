@@ -37,6 +37,7 @@ export const found = (
 export const signedIn = () => ({
   isGuest: signal<boolean | undefined>(false),
   log: vi.fn(),
+  compare: vi.fn(),
   signIn: vi.fn(),
 });
 

@@ -2,6 +2,17 @@
 
 Versions follow [Semantic Versioning](https://semver.org/).
 
+## 1.4.0
+
+### Added
+
+- My list shows when each cup was logged, and can be sorted by best or newest
+
+### Changed
+
+- A cup is saved as soon as you press Save. Comparing it with another is optional and comes after
+- The home page also shows drinks that are not on our list, as they were typed
+
 ## 1.3.0
 
 ### Added

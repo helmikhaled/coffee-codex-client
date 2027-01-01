@@ -103,6 +103,14 @@ export class I18nService {
     return new Intl.RelativeTimeFormat(this.locale(), { numeric: 'auto' }).format(-value, unit);
   }
 
+  /** Such as "1 Jan 2027, 6:22 pm". */
+  dateTime(date: string): string {
+    return new Intl.DateTimeFormat(this.locale() === 'en' ? 'en-MY' : 'ms', {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    }).format(new Date(date));
+  }
+
   /** Such as "December 2026". */
   month(date: string): string {
     return new Intl.DateTimeFormat(this.locale(), { month: 'long', year: 'numeric' }).format(

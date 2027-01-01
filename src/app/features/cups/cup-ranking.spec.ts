@@ -32,7 +32,7 @@ describe('cup ranking', () => {
 
   it('should ask again when an answer no longer fits', () => {
     expect(placeCup(ids(3), [{ otherId: 'c1', result: 'Worse' }, { otherId: 'gone', result: 'Better' }])).toEqual({
-      position: null,
+      position: 2,
       compareWith: 'c2',
       accepted: 1,
     });

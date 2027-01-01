@@ -94,14 +94,15 @@ export interface LogCupDto {
   reaction: Reaction;
   note: string;
   isPrivate: boolean;
-  comparisons: ComparisonAnswerDto[];
+  /** Saves the cup before asking which was better. */
+  saveFirst: true;
 }
 
-/** Either the next cup to compare with, or the saved cup. */
+/** The saved cup, and another to compare it with if an answer makes its score more exact. */
 export interface LogCupResultDto {
   compareWith: CupDto | null;
   acceptedComparisons: number;
-  saved: CupDto | null;
+  saved: CupDto;
   listCount: number;
 }
 
@@ -120,11 +121,10 @@ export interface NewCup {
   reaction: Reaction;
   note: string;
   isPrivate: boolean;
-  comparisons: ComparisonAnswerDto[];
 }
 
 /** A cup that was logged before signing in. */
-export type GuestCupDto = Omit<LogCupDto, 'comparisons' | 'note'> & {
+export type GuestCupDto = Omit<LogCupDto, 'saveFirst' | 'note'> & {
   id: string;
   note: string | null;
   price: number | null;

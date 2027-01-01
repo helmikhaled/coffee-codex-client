@@ -129,18 +129,33 @@ describe('FindPage', () => {
     expect(text()).toContain('each person counts once');
   });
 
-  it('should rate a cup in two taps, and compare it when needed', async () => {
+  it('should show a drink that someone typed, without a link', async () => {
+    await open();
+    http.expectOne((request) => request.url.endsWith('/cups/latest')).flush([
+      { drink: 'Mont Blanc', drinkSlug: null, placeId: 'p', place: 'Thinking Coffee', area: 'SS2', recipeId: null, recipe: null, reaction: 'Fine', loggedAt: '2027-01-01T10:22:23Z' },
+      { drink: 'Latte', drinkSlug: 'latte', placeId: 'p', place: 'Thinking Coffee', area: 'SS2', recipeId: null, recipe: null, reaction: 'Fine', loggedAt: '2027-01-01T10:00:00Z' },
+    ]);
+    await settle();
+    const rows = Array.from(root().querySelectorAll('app-latest-cups li'));
+    expect(rows.map((row) => row.querySelector('.font-semibold')?.textContent)).toEqual(['Mont Blanc', 'Latte']);
+    expect(rows.map((row) => row.querySelector('a')?.getAttribute('href'))).toEqual([undefined, '/drinks/latte']);
+  });
+
+  it('should rate a cup in two taps, and then offer to compare it', async () => {
     await open();
     await answer(found([cafe('1')]));
-    cups.log.mockResolvedValueOnce({ compareWith: { id: 'x', drink: 'Kopi', place: 'Old Shop', area: 'SS2' }, acceptedComparisons: 0, saved: null, listCount: 1 });
+    cups.log.mockResolvedValueOnce({ compareWith: { id: 'x', drink: 'Kopi', place: 'Old Shop', area: 'SS2' }, acceptedComparisons: 0, saved: { id: 'new', score: 9.2 }, listCount: 2 });
     await click('Loved it');
     expect(Array.from(root().querySelectorAll('a')).map((link) => link.getAttribute('href'))).toContain('/log?drink=cortado&reaction=Loved');
     await click('Cafe 1');
+    expect(cups.log).toHaveBeenLastCalledWith(expect.objectContaining({ reaction: 'Loved', isPrivate: false }));
+    expect(text()).toContain('Cafe 1 gets 9.2 on your list');
     expect(text()).toContain('Which was better?');
+    expect(root().querySelectorAll('.small-cup.is-full').length).toBe(1);
 
-    cups.log.mockResolvedValueOnce({ compareWith: null, acceptedComparisons: 1, saved: { score: 8.7 }, listCount: 2 });
+    cups.compare.mockResolvedValueOnce({ compareWith: null, acceptedComparisons: 1, saved: { id: 'new', score: 8.7 }, listCount: 2 });
     await click('Cortado, Cafe 1');
-    expect(cups.log).toHaveBeenLastCalledWith(expect.objectContaining({ reaction: 'Loved', isPrivate: false, comparisons: [{ otherId: 'x', result: 'Better' }] }));
+    expect(cups.compare).toHaveBeenLastCalledWith('new', [{ otherId: 'x', result: 'Better' }]);
     expect(text()).toContain('Cafe 1 gets 8.7 on your list');
     expect(root().querySelectorAll('.small-cup.is-full').length).toBe(1);
   });

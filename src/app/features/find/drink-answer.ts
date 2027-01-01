@@ -10,7 +10,12 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { ComparisonAnswerDto, ComparisonResult, CupDto, Reaction } from '../../contracts/cups.dto';
+import {
+  ComparisonAnswerDto,
+  ComparisonResult,
+  LogCupResultDto,
+  Reaction,
+} from '../../contracts/cups.dto';
 import {
   DrinkPlaceDto,
   DrinkPlacesDto,
@@ -82,9 +87,9 @@ export class DrinkAnswer {
   });
   protected readonly had = linkedSignal<
     string | undefined,
-    { place: PlaceSummaryDto; compareWith: CupDto | null; score: number | null } | null
+    (LogCupResultDto & { place: PlaceSummaryDto }) | null
   >({ source: this.slug, computation: () => null });
-  protected readonly cupState = signal<'none' | 'saving' | 'failed'>('none');
+  protected readonly cupState = signal<'none' | 'saving' | 'failed' | 'compareFailed'>('none');
   private comparisons: ComparisonAnswerDto[] = [];
   protected readonly choices = computed(() => {
     const found = this.found();
@@ -146,17 +151,30 @@ export class DrinkAnswer {
     void this.auth.login();
   }
 
-  protected compare(result: ComparisonResult): void {
+  /** Optional, as the cup is saved already. */
+  protected async compare(result: ComparisonResult): Promise<void> {
     const had = this.had();
-    if (had?.compareWith) {
-      void this.log(had.place, [...this.comparisons, { otherId: had.compareWith.id, result }]);
+    if (!had?.compareWith || this.cupState() === 'saving') {
+      return;
+    }
+
+    const answers = [...this.comparisons, { otherId: had.compareWith.id, result }];
+    this.cupState.set('saving');
+    try {
+      const moved = await this.cups.compare(had.saved.id, answers);
+      // Another drink may be on the page by now.
+      if (this.had() === had) {
+        this.comparisons = answers.slice(0, moved.acceptedComparisons);
+        this.had.set({ ...moved, place: had.place });
+      }
+
+      this.cupState.set('none');
+    } catch {
+      this.cupState.set('compareFailed');
     }
   }
 
-  protected async log(
-    place: PlaceSummaryDto,
-    comparisons: ComparisonAnswerDto[] = [],
-  ): Promise<void> {
+  protected async log(place: PlaceSummaryDto): Promise<void> {
     const [drink, reaction] = [this.found()?.drink, this.reaction()];
     if (!drink || !reaction || this.cupState() === 'saving') {
       return;
@@ -171,12 +189,11 @@ export class DrinkAnswer {
         reaction,
         note: '',
         isPrivate: false,
-        comparisons,
       });
-      this.comparisons = comparisons.slice(0, result.acceptedComparisons);
-      this.had.set({ place, compareWith: result.compareWith, score: result.saved?.score ?? null });
+      this.comparisons = [];
+      this.had.set({ ...result, place });
       // A cup on this device counts for others only after signing in.
-      if (result.saved && !this.cups.isGuest()) {
+      if (!this.cups.isGuest()) {
         this.justHad.update((ids) => [...ids, place.id]);
       }
 

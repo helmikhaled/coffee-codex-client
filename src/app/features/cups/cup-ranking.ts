@@ -7,9 +7,9 @@ import { ComparisonAnswerDto, Reaction } from '../../contracts/cups.dto';
 export const maxComparisons = 3;
 
 export interface PlacingStep {
-  /** Where the new cup goes in its band, once known. */
-  position: number | null;
-  /** The cup to ask about next. */
+  /** Where the cup goes in its band, as far as the answers tell. */
+  position: number;
+  /** The cup to ask about next. Null once the position is known. */
   compareWith: string | null;
   /** How many of the answers still fit the list. */
   accepted: number;
@@ -22,7 +22,7 @@ export function placeCup(band: readonly string[], answers: readonly ComparisonAn
     const middle = Math.floor((low + high) / 2);
     const answer = answers[accepted];
     if (answer?.otherId !== band[middle]) {
-      return { position: null, compareWith: band[middle], accepted };
+      return { position: middle, compareWith: band[middle], accepted };
     }
 
     accepted++;
