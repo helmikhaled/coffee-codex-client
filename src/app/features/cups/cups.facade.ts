@@ -1,6 +1,6 @@
 import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
 import { firstValueFrom, map, Observable, of } from 'rxjs';
-import { CupDto, LogCupResultDto, NewCup } from '../../contracts/cups.dto';
+import { ComparisonAnswerDto, CupDto, LogCupResultDto, NewCup } from '../../contracts/cups.dto';
 import { PlaceSummaryDto } from '../../contracts/search-results.dto';
 import { AuthFacade } from '../../core/auth/auth.facade';
 import { I18nService } from '../../core/i18n/i18n.service';
@@ -68,9 +68,16 @@ export class CupsFacade {
         reaction: cup.reaction,
         note: cup.note,
         isPrivate: cup.isPrivate,
-        comparisons: cup.comparisons,
+        saveFirst: true,
       }),
     );
+  }
+
+  /** Moves a saved cup to where the answers put it. */
+  compare(id: string, answers: ComparisonAnswerDto[]): Promise<LogCupResultDto> {
+    return this.isGuest()
+      ? Promise.resolve().then(() => this.guestCups.compare(id, answers))
+      : firstValueFrom(this.api.compareCup(id, answers));
   }
 
   async setPrice(id: string, price: number): Promise<void> {

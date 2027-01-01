@@ -166,35 +166,41 @@ describe('Cup pages', () => {
     expect(sent.quickNotes).toEqual(['TooWeak', 'TooSweet', 'Smooth', 'TooHot']);
   });
 
-  it('should ask which was better, then show the score and rank', async () => {
+  it('should save the cup first, and then offer to compare it', async () => {
     await fillLogForm();
     await click('Save');
     const first = await answer('POST', '/me/cups', {
       compareWith: cup('c1', 1),
       acceptedComparisons: 0,
-      saved: null,
-      listCount: 3,
+      saved: cup('c4', 1, { score: 9.6, drink: 'Cham', place: 'Kopi One' }),
+      listCount: 4,
     });
     expect(first).toMatchObject({
       placeId: 'p1',
       drinkId: 'd1',
       customDrink: null,
       reaction: 'Loved',
-      comparisons: [],
+      saveFirst: true,
     });
+    expect(root().querySelector('h1')?.textContent).toBe('Saved');
+    expect(text()).toContain('9.6');
     expect(text()).toContain('Which was better?');
 
     await click('Kopi Two');
-    const second = await answer('POST', '/me/cups', {
+    await answer('PUT', '/me/cups/c4/comparisons', {}, 500);
+    expect(text()).toContain('Your answer was not saved, but your cup is.');
+
+    await click('Kopi Two');
+    const second = await answer('PUT', '/me/cups/c4/comparisons', {
       compareWith: cup('c2', 2),
       acceptedComparisons: 1,
-      saved: null,
-      listCount: 3,
+      saved: cup('c4', 3, { score: 7, drink: 'Cham', place: 'Kopi One' }),
+      listCount: 4,
     });
     expect(second.comparisons).toEqual([{ otherId: 'c1', result: 'Worse' }]);
 
     await click('Too close to call');
-    const third = await answer('POST', '/me/cups', {
+    const third = await answer('PUT', '/me/cups/c4/comparisons', {
       compareWith: null,
       acceptedComparisons: 2,
       saved: cup('c4', 2, { score: 8 }),
@@ -204,6 +210,7 @@ describe('Cup pages', () => {
       { otherId: 'c1', result: 'Worse' },
       { otherId: 'c2', result: 'Tie' },
     ]);
+    expect(text()).not.toContain('Which was better?');
     expect(text()).toContain('8.0');
     expect(text()).toContain('Number 2 of 4 on your list');
 
@@ -236,18 +243,19 @@ describe('Cup pages', () => {
     await click('Latte');
     await click('Loved it');
     await click('Save');
-    expect(text()).toContain('Which was better?');
-    await click('Latte');
-    expect(text()).toContain('9.2');
-    expect(text()).toContain('Number 1 of 2 on your list');
+    // Saved already, whether or not the question is answered.
+    expect(localStorage.getItem('coffee-codex-guest-cups')).toContain('Latte');
+    await click('Cham');
+    expect(text()).toContain('Number 2 of 2 on your list');
+    expect(text()).not.toContain('Which was better?');
 
     // Signing in sends both, best first, and only then forgets them here.
     isAuthenticated.set(true);
     await settle();
     expect(localStorage.getItem('coffee-codex-guest-cups')).toContain('Cham');
     const sent = await answer('POST', '/me/cups/import', { imported: 2, remaining: [] });
-    expect(sent.cups.map((item: { drinkId: string }) => item.drinkId)).toEqual(['d2', 'd1']);
-    expect(sent.cups.map((item: { price: number | null }) => item.price)).toEqual([null, 3.5]);
+    expect(sent.cups.map((item: { drinkId: string }) => item.drinkId)).toEqual(['d1', 'd2']);
+    expect(sent.cups.map((item: { price: number | null }) => item.price)).toEqual([3.5, null]);
     expect(localStorage.getItem('coffee-codex-guest-cups')).toBe('[]');
   });
 
@@ -272,6 +280,25 @@ describe('Cup pages', () => {
     await answer('POST', '/me/cups/import', { imported: 1, remaining: [] });
     await answer('GET', '/me/cups', [cup('c1', 1)]);
     expect(text()).toContain('1 cup from this device is now in your account.');
+  });
+
+  it('should show when each cup was logged, and sort by it', async () => {
+    await open('/my-list?page=2', MyListPage);
+    await answer('GET', '/me/cups', [
+      cup('c1', 1, { drink: 'Older', createdAt: '2026-12-26T00:00:00Z' }),
+      cup('c2', 2, { drink: 'Newer', createdAt: '2027-01-01T10:22:23Z' }),
+    ]);
+    const drinks = () =>
+      Array.from(root().querySelectorAll('li .text-2xl')).map((item) => item.textContent);
+    expect(drinks()).toEqual(['Older', 'Newer']);
+    expect(root().querySelectorAll('li time')[1].getAttribute('datetime')).toContain('2027-01-01');
+    expect(root().querySelectorAll('li time')[1].textContent).toContain('2027');
+
+    await click('Newest first');
+    expect(drinks()).toEqual(['Newer', 'Older']);
+    expect(button('Newest first').getAttribute('aria-pressed')).toBe('true');
+    await click('Best first');
+    expect(drinks()).toEqual(['Older', 'Newer']);
   });
 
   it('should add, show and remove a photo of a cup', async () => {

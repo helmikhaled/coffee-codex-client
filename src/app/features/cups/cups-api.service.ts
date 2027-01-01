@@ -6,6 +6,7 @@ import {
   AddOnDto,
   AddPlaceDto,
   AddPlaceResultDto,
+  ComparisonAnswerDto,
   CupDto,
   DrinkDto,
   GuestCupDto,
@@ -35,6 +36,13 @@ export class CupsApiService {
 
   logCup(cup: LogCupDto): Observable<LogCupResultDto> {
     return this.httpClient.post<LogCupResultDto>(`${this.baseUrl}/me/cups`, cup);
+  }
+
+  /** @param comparisons Every answer so far. */
+  compareCup(id: string, comparisons: ComparisonAnswerDto[]): Observable<LogCupResultDto> {
+    return this.httpClient.put<LogCupResultDto>(`${this.baseUrl}/me/cups/${id}/comparisons`, {
+      comparisons,
+    });
   }
 
   /** @param cups Best first. */

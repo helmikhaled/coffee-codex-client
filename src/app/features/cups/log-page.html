@@ -1,10 +1,11 @@
 <div class="pb-10 pt-2 sm:pt-4 lg:grid lg:grid-cols-[minmax(0,36rem)_minmax(0,1fr)] lg:gap-16">
   <div>
     @if (result(); as done) {
-      @let cup = done.saved!;
+      @let cup = done.saved;
       <div class="grid grid-cols-[minmax(0,1fr)_minmax(0,10rem)] items-end gap-4 lg:block">
         <div>
-          <h1 #stepHeading tabindex="-1" class="font-semibold outline-none">{{ t().log.saved }}</h1>
+          <h1 #stepHeading tabindex="-1" class="page-title outline-none">{{ t().log.saved }}</h1>
+          <p class="mt-4 font-semibold">{{ t().log.score }}</p>
           <p
             class="text-[clamp(6rem,32vw,11rem)] font-medium leading-[0.95] tracking-[-0.06em] tabular-nums"
           >
@@ -20,7 +21,29 @@
         <p>{{ i18n.addOns(cup.addOns) }}</p>
       }
       <p class="text-soft">{{ i18n.where(cup) }}</p>
-      <p class="mt-3 font-semibold">{{ t().log.rank(cup.rank, done.listCount) }}</p>
+      <p role="status" class="mt-3 font-semibold">{{ t().log.rank(cup.rank, done.listCount) }}</p>
+      @if (done.compareWith; as other) {
+        <section class="mt-6 border-t border-line pt-5" aria-labelledby="which-was-better">
+          <h2 id="which-was-better" class="section-title">{{ t().log.which }}</h2>
+          <p class="mt-1 text-soft">{{ t().log.whichHelp }}</p>
+          <div class="mt-3">
+            <button type="button" class="choice" [disabled]="isSaving()" (click)="answer('Better')">
+              <span class="block">{{ cup.drink }}</span>
+              <span class="block text-soft"
+                >{{ cup.place ?? t().log.homeBrew }} · {{ t().log.thisCup }}</span
+              >
+            </button>
+            <button type="button" class="choice" [disabled]="isSaving()" (click)="answer('Worse')">
+              <span class="block">{{ other.drink }}</span>
+              <span class="block text-soft">{{ i18n.where(other) }}</span>
+            </button>
+            <button type="button" class="choice" [disabled]="isSaving()" (click)="answer('Tie')">
+              <span class="block">{{ t().log.tie }}</span>
+            </button>
+          </div>
+          <ng-container [ngTemplateOutlet]="problemText" />
+        </section>
+      }
       @if (!cup.recipeId) {
         <app-price-form class="mt-6 border-t border-line pt-5" [cupId]="cup.id" />
       }
@@ -45,27 +68,6 @@
           </button>
         </section>
       }
-    } @else if (question(); as other) {
-      <h1 #stepHeading tabindex="-1" class="page-title outline-none">{{ t().log.which }}</h1>
-      <div class="mt-6">
-        <button type="button" class="choice" [disabled]="isSaving()" (click)="answer('Better')">
-          <span class="block">{{ recipe()?.title ?? drink()?.name }}</span>
-          <span class="block text-soft"
-            >{{ recipe() ? t().log.homeBrew : place()?.name }} · {{ t().log.thisCup }}</span
-          >
-        </button>
-        <button type="button" class="choice" [disabled]="isSaving()" (click)="answer('Worse')">
-          <span class="block">{{ other.drink }}</span>
-          <span class="block text-soft">{{ i18n.where(other) }}</span>
-        </button>
-        <button type="button" class="choice" [disabled]="isSaving()" (click)="answer('Tie')">
-          <span class="block">{{ t().log.tie }}</span>
-        </button>
-      </div>
-      <button type="button" class="text-link" [disabled]="isSaving()" (click)="backToForm()">
-        {{ t().log.back }}
-      </button>
-      <ng-container [ngTemplateOutlet]="problemText" />
     } @else {
       <div class="flex flex-wrap items-center justify-between gap-x-4">
         <h1 class="page-title">{{ t().log.title }}</h1>

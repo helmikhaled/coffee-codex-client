@@ -20,7 +20,6 @@ import {
   AddOnGroup,
   ComparisonAnswerDto,
   ComparisonResult,
-  CupDto,
   DrinkCategory,
   DrinkDto,
   LogCupResultDto,
@@ -194,8 +193,10 @@ export class LogPage {
   );
 
   protected readonly isSaving = signal(false);
-  protected readonly problem = signal<'limit' | 'guestLimit' | 'failed' | null>(null);
-  protected readonly question = signal<CupDto | null>(null);
+  protected readonly problem = signal<'limit' | 'guestLimit' | 'failed' | 'compareFailed' | null>(
+    null,
+  );
+  /** The saved cup, and another to compare it with if that helps. */
   protected readonly result = signal<LogCupResultDto | null>(null);
   private answers: ComparisonAnswerDto[] = [];
 
@@ -230,11 +231,8 @@ export class LogPage {
         this.recipe.set(this.linkedRecipe.value() ?? null);
       }
     });
-    // A new question or the result replaces the form, so take keyboard and screen reader users there.
-    effect(() => {
-      this.question();
-      this.stepHeading()?.nativeElement.focus();
-    });
+    // The saved cup replaces the form, so take keyboard and screen reader users there.
+    effect(() => this.stepHeading()?.nativeElement.focus());
   }
 
   protected chooseDrink(drink: DrinkDto | null): void {
@@ -269,14 +267,26 @@ export class LogPage {
     );
   }
 
-  protected answer(result: ComparisonResult): void {
-    const question = this.question();
-    if (question) {
-      void this.save([...this.answers, { otherId: question.id, result }]);
+  /** Optional, as the cup is saved already. */
+  protected async answer(result: ComparisonResult): Promise<void> {
+    const logged = this.result();
+    if (!logged?.compareWith || this.isSaving()) {
+      return;
+    }
+
+    const answers = [...this.answers, { otherId: logged.compareWith.id, result }];
+    this.isSaving.set(true);
+    this.problem.set(null);
+    try {
+      this.show(await this.cups.compare(logged.saved.id, answers), answers);
+    } catch {
+      this.problem.set('compareFailed');
+    } finally {
+      this.isSaving.set(false);
     }
   }
 
-  protected async save(answers: ComparisonAnswerDto[] = []): Promise<void> {
+  protected async save(): Promise<void> {
     const [subject, reaction] = [this.subject(), this.reaction()];
     if (!subject || !reaction || this.isSaving()) {
       return;
@@ -292,12 +302,8 @@ export class LogPage {
         reaction,
         note: this.note(),
         isPrivate: this.isPrivate(),
-        comparisons: answers,
       });
-      // The list may have changed on another device: keep only the answers that still fit it.
-      this.answers = answers.slice(0, result.acceptedComparisons);
-      this.question.set(result.compareWith);
-      this.result.set(result.saved ? result : null);
+      this.show(result, []);
     } catch (error) {
       this.problem.set(
         error instanceof GuestListFullError
@@ -311,15 +317,16 @@ export class LogPage {
     }
   }
 
-  protected backToForm(): void {
-    this.question.set(null);
-    this.answers = [];
-    this.problem.set(null);
+  private show(result: LogCupResultDto, answers: ComparisonAnswerDto[]): void {
+    // The list may have changed on another device: keep only the answers that still fit it.
+    this.answers = answers.slice(0, result.acceptedComparisons);
+    this.result.set(result);
   }
 
   /** Keeps the place, as people often have more than one drink there. */
   protected logAnother(): void {
-    this.backToForm();
+    this.answers = [];
+    this.problem.set(null);
     this.result.set(null);
     this.recipe.set(null);
     this.drink.set(null);

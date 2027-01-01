@@ -81,6 +81,20 @@
           }
         </div>
       }
+      @if (cups.value().length > 1) {
+        <div role="group" [attr.aria-label]="t().myList.sort" class="mt-4 flex gap-6">
+          @for (option of orders; track option) {
+            <button
+              type="button"
+              class="min-h-11 text-soft underline-offset-8 aria-pressed:font-semibold aria-pressed:text-ink aria-pressed:underline"
+              [attr.aria-pressed]="order() === option"
+              (click)="sortBy(option)"
+            >
+              {{ t().myList[option] }}
+            </button>
+          }
+        </div>
+      }
       @if (removeFailed()) {
         <p role="alert" class="problem">{{ t().myList.removeFailed }}</p>
       }
@@ -102,6 +116,9 @@
               <p class="text-sm text-soft">
                 {{ i18n.where(cup) }}{{ cup.price ? ' · ' + i18n.price(cup.price) : ''
                 }}{{ cup.isPrivate ? ' · ' + t().myList.private : '' }}
+              </p>
+              <p class="text-sm text-soft">
+                <time [attr.datetime]="cup.createdAt">{{ i18n.dateTime(cup.createdAt) }}</time>
               </p>
               @if (cup.quickNotes.length) {
                 <p class="mt-1">{{ quickNotes(cup) }}</p>
